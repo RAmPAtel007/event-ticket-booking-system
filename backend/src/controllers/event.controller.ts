@@ -26,6 +26,11 @@ export class EventController {
     res.json({ event: toEventResponse(event) });
   };
 
+  remove: RequestHandler<{ id: string }> = async (req, res) => {
+    await this.eventService.deleteEvent(req.params.id);
+    res.status(204).end();
+  };
+
   listUpcoming: RequestHandler = async (_req, res) => {
     const events = await this.eventService.listUpcomingEvents();
     res.json({ events: events.map(toEventResponse) });

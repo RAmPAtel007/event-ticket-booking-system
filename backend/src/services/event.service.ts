@@ -69,6 +69,11 @@ export class EventService {
     return saved;
   }
 
+  async deleteEvent(id: string): Promise<void> {
+    const removed = await this.eventRepository.remove(id);
+    if (!removed) throw eventNotFound(id);
+  }
+
   /** Events that have not started yet, soonest first. Sold-out events are included. */
   listUpcomingEvents(): Promise<Event[]> {
     return this.eventRepository.findUpcoming(this.clock.now());

@@ -50,6 +50,10 @@ export class InMemoryEventRepository implements EventRepository {
     return updated;
   }
 
+  async remove(id: string): Promise<boolean> {
+    return this.events.delete(id);
+  }
+
   async findByCode(code: EventCode): Promise<Event | undefined> {
     return [...this.events.values()].find((event) => event.code.equals(code));
   }

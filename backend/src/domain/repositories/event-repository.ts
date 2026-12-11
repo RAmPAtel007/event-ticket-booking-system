@@ -30,6 +30,8 @@ export interface EventRepository {
    * if it no longer exists.
    */
   updateDetails(event: Event): Promise<Event | undefined>;
+  /** Removes the event. Returns false if there was no such event. */
+  remove(id: string): Promise<boolean>;
   findByCode(code: EventCode): Promise<Event | undefined>;
   /** Events starting strictly after `now`, soonest first (ties broken by code). */
   findUpcoming(now: Date): Promise<Event[]>;
