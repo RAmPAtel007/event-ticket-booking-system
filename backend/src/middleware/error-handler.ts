@@ -43,17 +43,27 @@ const INTERNAL_SERVER_ERROR: HttpErrorResponse = {
   },
 };
 
-/** Errors raised by express.json() carry a `type` describing what was wrong with the body. */
-const BODY_PARSER_ERRORS: Readonly<Record<string, HttpErrorResponse>> = {
-  'entity.parse.failed': {
-    status: 400,
-    body: { code: 'MALFORMED_JSON', message: 'The request body is not valid JSON.' },
-  },
-  'entity.too.large': {
-    status: 413,
-    body: { code: 'PAYLOAD_TOO_LARGE', message: 'The request body is too large.' },
-  },
-};
+/**
+ * Errors raised by express.json() carry a `type` describing what was wrong with the body.
+ * A Map, not a plain object: a lookup like `"toString"` must miss rather than return an
+ * inherited Object.prototype member.
+ */
+const BODY_PARSER_ERRORS: ReadonlyMap<string, HttpErrorResponse> = new Map([
+  [
+    'entity.parse.failed',
+    {
+      status: 400,
+      body: { code: 'MALFORMED_JSON', message: 'The request body is not valid JSON.' },
+    },
+  ],
+  [
+    'entity.too.large',
+    {
+      status: 413,
+      body: { code: 'PAYLOAD_TOO_LARGE', message: 'The request body is too large.' },
+    },
+  ],
+]);
 
 function statusFor(error: DomainError): number | undefined {
   return STATUS_BY_ERROR_CATEGORY.find(([ErrorClass]) => error instanceof ErrorClass)?.[1];
@@ -89,7 +99,7 @@ function fromZodError(error: ZodError): HttpErrorResponse {
 
 function fromBodyParserError(error: unknown): HttpErrorResponse | undefined {
   if (typeof error !== 'object' || error === null || !('type' in error)) return undefined;
-  return typeof error.type === 'string' ? BODY_PARSER_ERRORS[error.type] : undefined;
+  return typeof error.type === 'string' ? BODY_PARSER_ERRORS.get(error.type) : undefined;
 }
 
 /** Translates a known error into a response, or returns undefined for unexpected ones. */
