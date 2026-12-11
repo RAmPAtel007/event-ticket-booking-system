@@ -5,7 +5,11 @@ import type { AppConfig } from './config/env';
 import { createPool, pingDatabase } from './db/pool';
 import { UnauthorizedError } from './domain/errors';
 import type { Logger } from './infrastructure/logger';
+import { JwtTokenService } from './infrastructure/security/jwt-token-service';
+import { ScryptPasswordHasher } from './infrastructure/security/scrypt-password-hasher';
 import { PgEventRepository } from './repositories/pg-event-repository';
+import { PgUserRepository } from './repositories/pg-user-repository';
+import { AuthService } from './services/auth.service';
 import { EventService } from './services/event.service';
 
 export interface Container {
@@ -32,8 +36,15 @@ export function createContainer(config: AppConfig, logger: Logger): Container {
     clock: systemClock,
   });
 
+  const authService = new AuthService({
+    userRepository: new PgUserRepository(pool),
+    passwordHasher: new ScryptPasswordHasher(),
+    tokenService: new JwtTokenService(config.jwt),
+  });
+
   const app = createApp({
     eventService,
+    authService,
     authenticate: rejectUntilSignInExists,
     checkDatabase: () => pingDatabase(pool),
     logger,

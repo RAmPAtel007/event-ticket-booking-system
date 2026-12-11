@@ -1,14 +1,18 @@
 import express, { type Express, type RequestHandler } from 'express';
+import { AuthController } from './controllers/auth.controller';
 import { EventController } from './controllers/event.controller';
 import type { Logger } from './infrastructure/logger';
 import { createErrorHandler } from './middleware/error-handler';
 import { notFoundHandler } from './middleware/not-found-handler';
+import { createAuthRouter } from './routes/auth.routes';
 import { createEventRouter } from './routes/event.routes';
 import { createHealthRouter } from './routes/health.routes';
+import type { AuthService } from './services/auth.service';
 import type { EventService } from './services/event.service';
 
 export interface AppDependencies {
   eventService: EventService;
+  authService: AuthService;
   authenticate: RequestHandler;
   checkDatabase: () => Promise<void>;
   logger: Logger;
@@ -20,6 +24,7 @@ export interface AppDependencies {
  */
 export function createApp({
   eventService,
+  authService,
   authenticate,
   checkDatabase,
   logger,
@@ -28,6 +33,7 @@ export function createApp({
   app.use(express.json());
 
   app.use('/api/health', createHealthRouter({ checkDatabase, logger }));
+  app.use('/api/auth', createAuthRouter(new AuthController(authService)));
 
   app.use(
     '/api/events',
