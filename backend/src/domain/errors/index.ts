@@ -8,3 +8,4 @@ export {
   ValidationError,
 } from './error-categories';
 export { eventCodeTaken } from './event-errors';
+export { emailTaken } from './user-errors';
