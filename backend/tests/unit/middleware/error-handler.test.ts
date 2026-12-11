@@ -5,6 +5,7 @@ import { z } from 'zod';
 import {
   BusinessRuleError,
   ConflictError,
+  DomainError,
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
@@ -170,6 +171,18 @@ describe('error handler', () => {
         expect.any(String),
         expect.objectContaining({ error: original }),
       );
+    });
+
+    it('treats a DomainError category missing from the status table as unexpected', async () => {
+      class CategoryNobodyMappedError extends DomainError {}
+      const logger = createLoggerSpy();
+      const app = buildApp(throwing(new CategoryNobodyMappedError('NEW_CODE', 'Internal')), logger);
+
+      const response = await request(app).get('/test');
+
+      expect(response.status).toBe(500);
+      expect(response.body).toStrictEqual(GENERIC_SERVER_ERROR);
+      expect(logger.error).toHaveBeenCalledOnce();
     });
 
     it('responds 500 even when something other than an Error is thrown', async () => {

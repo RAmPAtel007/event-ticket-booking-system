@@ -55,13 +55,20 @@ const BODY_PARSER_ERRORS: Readonly<Record<string, HttpErrorResponse>> = {
   },
 };
 
-function fromDomainError(error: DomainError): HttpErrorResponse | undefined {
-  const match = STATUS_BY_ERROR_CATEGORY.find(([ErrorClass]) => error instanceof ErrorClass);
-  if (!match) return undefined;
+function statusFor(error: DomainError): number | undefined {
+  return STATUS_BY_ERROR_CATEGORY.find(([ErrorClass]) => error instanceof ErrorClass)?.[1];
+}
 
-  const body: ErrorResponseBody = { code: error.code, message: error.message };
-  if (error.details !== undefined) body.details = error.details;
-  return { status: match[1], body };
+/**
+ * A category missing from the table is a programming mistake, not a client error,
+ * so it falls through to the logged 500 instead of guessing a status.
+ */
+function fromDomainError(error: DomainError): HttpErrorResponse | undefined {
+  const status = statusFor(error);
+  if (status === undefined) return undefined;
+
+  const { code, message, details } = error;
+  return { status, body: details === undefined ? { code, message } : { code, message, details } };
 }
 
 function fromZodError(error: ZodError): HttpErrorResponse {
