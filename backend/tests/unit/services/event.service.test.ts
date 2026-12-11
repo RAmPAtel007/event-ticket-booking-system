@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Event } from '../../../src/domain/entities/event';
 import { BusinessRuleError, ConflictError, ValidationError } from '../../../src/domain/errors';
 import { EventCode } from '../../../src/domain/value-objects/event-code';
 import { EventService, type CreateEventInput } from '../../../src/services/event.service';
@@ -60,6 +61,39 @@ describe('EventService', () => {
 
       await expect(attempt).rejects.toThrow(ValidationError);
       expect(eventRepository.all()).toHaveLength(0);
+    });
+  });
+
+  describe('listUpcomingEvents', () => {
+    async function storeEvent(code: string, startsAt: Date, seatsAvailable = 100) {
+      await eventRepository.create(
+        Event.create(validEventProps({ id: code, code, startsAt, seatsAvailable })),
+      );
+    }
+
+    it('returns only events that have not started yet, soonest first', async () => {
+      await storeEvent('LATER', daysFromNow(3));
+      await storeEvent('PAST', daysFromNow(-1));
+      await storeEvent('STARTING-NOW', NOW);
+      await storeEvent('SOONER', daysFromNow(1));
+
+      const events = await service.listUpcomingEvents();
+
+      expect(events.map((event) => event.code.value)).toEqual(['SOONER', 'LATER']);
+    });
+
+    it('still lists upcoming events that are sold out', async () => {
+      await storeEvent('SOLD-OUT', daysFromNow(2), 0);
+
+      const events = await service.listUpcomingEvents();
+
+      expect(events.map((event) => event.code.value)).toEqual(['SOLD-OUT']);
+    });
+
+    it('returns an empty list when nothing is coming up', async () => {
+      await storeEvent('PAST', daysFromNow(-1));
+
+      expect(await service.listUpcomingEvents()).toEqual([]);
     });
   });
 });
