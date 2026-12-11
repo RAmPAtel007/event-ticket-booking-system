@@ -1,7 +1,23 @@
 import { type CreateEventProps, Event } from '../domain/entities/event';
-import { BusinessRuleError, ConflictError } from '../domain/errors';
+import { BusinessRuleError, ConflictError, ValidationError } from '../domain/errors';
 import type { Clock } from '../domain/ports/clock';
-import type { EventRepository } from '../domain/repositories/event-repository';
+import type { EventRepository, EventSearchCriteria } from '../domain/repositories/event-repository';
+
+function assertValidRanges(criteria: EventSearchCriteria): void {
+  const { startsFrom, startsTo, minPriceCents, maxPriceCents } = criteria;
+  if (startsFrom && startsTo && startsFrom.getTime() > startsTo.getTime()) {
+    throw new ValidationError(
+      'INVALID_DATE_RANGE',
+      'The end of the date range must not be before its start.',
+    );
+  }
+  if (minPriceCents !== undefined && maxPriceCents !== undefined && minPriceCents > maxPriceCents) {
+    throw new ValidationError(
+      'INVALID_PRICE_RANGE',
+      'The minimum price must not be higher than the maximum price.',
+    );
+  }
+}
 
 export type CreateEventInput = Omit<CreateEventProps, 'id'>;
 
@@ -50,5 +66,11 @@ export class EventService {
   /** Events that have not started yet, soonest first. Sold-out events are included. */
   listUpcomingEvents(): Promise<Event[]> {
     return this.eventRepository.findUpcoming(this.clock.now());
+  }
+
+  /** Upcoming events matching every given criterion, soonest first. */
+  async searchEvents(criteria: EventSearchCriteria): Promise<Event[]> {
+    assertValidRanges(criteria);
+    return this.eventRepository.search(criteria, this.clock.now());
   }
 }

@@ -1,6 +1,26 @@
 import type { Event } from '../../src/domain/entities/event';
-import type { EventRepository } from '../../src/domain/repositories/event-repository';
+import type {
+  EventRepository,
+  EventSearchCriteria,
+} from '../../src/domain/repositories/event-repository';
 import type { EventCode } from '../../src/domain/value-objects/event-code';
+
+function containsIgnoringCase(text: string, fragment: string | undefined): boolean {
+  return fragment === undefined || text.toLowerCase().includes(fragment.toLowerCase());
+}
+
+function matches(event: Event, criteria: EventSearchCriteria): boolean {
+  const startsAt = event.startsAt.getTime();
+  return (
+    containsIgnoringCase(event.name, criteria.name) &&
+    containsIgnoringCase(event.venue, criteria.venue) &&
+    (criteria.category === undefined || event.category === criteria.category) &&
+    (criteria.startsFrom === undefined || startsAt >= criteria.startsFrom.getTime()) &&
+    (criteria.startsTo === undefined || startsAt <= criteria.startsTo.getTime()) &&
+    (criteria.minPriceCents === undefined || event.priceCents >= criteria.minPriceCents) &&
+    (criteria.maxPriceCents === undefined || event.priceCents <= criteria.maxPriceCents)
+  );
+}
 
 /** Test double for EventRepository: same behaviour, stored in memory. */
 export class InMemoryEventRepository implements EventRepository {
@@ -21,6 +41,11 @@ export class InMemoryEventRepository implements EventRepository {
         (a, b) =>
           a.startsAt.getTime() - b.startsAt.getTime() || a.code.value.localeCompare(b.code.value),
       );
+  }
+
+  async search(criteria: EventSearchCriteria, now: Date): Promise<Event[]> {
+    const upcoming = await this.findUpcoming(now);
+    return upcoming.filter((event) => matches(event, criteria));
   }
 
   /** Test helper: everything currently stored. */
