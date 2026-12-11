@@ -2,10 +2,13 @@ import type { RequestHandler } from 'express';
 import { vi } from 'vitest';
 import { createApp } from '../../src/app';
 import { UnauthorizedError } from '../../src/domain/errors';
+import { AuthService } from '../../src/services/auth.service';
 import { EventService } from '../../src/services/event.service';
 import { NOW } from './event-fixtures';
 import { FixedClock } from './fixed-clock';
+import { FakePasswordHasher, FakeTokenService } from './fake-security';
 import { InMemoryEventRepository } from './in-memory-event-repository';
+import { InMemoryUserRepository } from './in-memory-user-repository';
 
 export const ADMIN_TOKEN = 'test-admin-token';
 export const USER_TOKEN = 'test-user-token';
@@ -39,12 +42,19 @@ export function createTestApp({ checkDatabase = async () => {} }: TestAppOptions
   const eventRepository = new InMemoryEventRepository();
   const clock = new FixedClock(NOW);
   const eventService = new EventService({ eventRepository, clock });
+  const userRepository = new InMemoryUserRepository();
+  const authService = new AuthService({
+    userRepository,
+    passwordHasher: new FakePasswordHasher(),
+    tokenService: new FakeTokenService(),
+  });
   const logger = { error: vi.fn() };
   const app = createApp({
     eventService,
+    authService,
     authenticate: fakeAuthenticate,
     checkDatabase,
     logger,
   });
-  return { app, eventRepository, clock, logger };
+  return { app, eventRepository, userRepository, clock, logger };
 }
