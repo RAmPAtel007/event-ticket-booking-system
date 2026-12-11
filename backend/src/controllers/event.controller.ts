@@ -1,7 +1,11 @@
 import type { RequestHandler } from 'express';
 import type { EventService } from '../services/event.service';
 import { toEventResponse } from './event.presenter';
-import { createEventSchema, searchEventsQuerySchema } from './schemas/event.schemas';
+import {
+  createEventSchema,
+  searchEventsQuerySchema,
+  updateEventSchema,
+} from './schemas/event.schemas';
 
 /** Thin HTTP adapter: validate the request, call the service, shape the response. */
 export class EventController {
@@ -14,6 +18,12 @@ export class EventController {
       .status(201)
       .location(`/api/events/${event.id}`)
       .json({ event: toEventResponse(event) });
+  };
+
+  update: RequestHandler<{ id: string }> = async (req, res) => {
+    const details = updateEventSchema.parse(req.body);
+    const event = await this.eventService.updateEvent(req.params.id, details);
+    res.json({ event: toEventResponse(event) });
   };
 
   listUpcoming: RequestHandler = async (_req, res) => {

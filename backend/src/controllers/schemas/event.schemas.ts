@@ -26,6 +26,12 @@ export const createEventSchema = z.strictObject({
 });
 
 /**
+ * Body of PUT /api/events/:id: every editable detail, required because PUT replaces them.
+ * seatsAvailable is deliberately absent, so sending it is rejected as an unknown field.
+ */
+export const updateEventSchema = createEventSchema.omit({ seatsAvailable: true });
+
+/**
  * Query string of GET /api/events/search. Values arrive as strings, so numbers are
  * coerced. Unknown parameters are rejected so a misspelt filter is never silently ignored.
  */

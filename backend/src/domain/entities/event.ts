@@ -20,6 +20,9 @@ export interface CreateEventProps {
   seatsAvailable: number;
 }
 
+/** The details an admin may edit after creation. */
+export type EventDetails = Omit<CreateEventProps, 'id' | 'seatsAvailable'>;
+
 interface EventState {
   id: string;
   code: EventCode;
@@ -93,6 +96,14 @@ export class Event {
         'Seats available must be a whole, non-negative number.',
       ),
     });
+  }
+
+  /**
+   * A validated copy with new editable details. The id and seat count are kept:
+   * seats change only through bookings and add-seats, never through an edit.
+   */
+  withDetails(details: EventDetails): Event {
+    return Event.create({ ...details, id: this.id, seatsAvailable: this.seatsAvailable });
   }
 
   get id(): string {

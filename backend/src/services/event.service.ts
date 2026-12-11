@@ -1,7 +1,16 @@
-import { type CreateEventProps, Event } from '../domain/entities/event';
-import { BusinessRuleError, ConflictError, ValidationError } from '../domain/errors';
+import { type CreateEventProps, Event, type EventDetails } from '../domain/entities/event';
+import { BusinessRuleError, ConflictError, NotFoundError, ValidationError } from '../domain/errors';
 import type { Clock } from '../domain/ports/clock';
 import type { EventRepository, EventSearchCriteria } from '../domain/repositories/event-repository';
+
+export type CreateEventInput = Omit<CreateEventProps, 'id'>;
+export type UpdateEventInput = EventDetails;
+
+export interface EventServiceDependencies {
+  eventRepository: EventRepository;
+  clock: Clock;
+  generateId?: () => string;
+}
 
 function assertValidRanges(criteria: EventSearchCriteria): void {
   const { startsFrom, startsTo, minPriceCents, maxPriceCents } = criteria;
@@ -19,12 +28,8 @@ function assertValidRanges(criteria: EventSearchCriteria): void {
   }
 }
 
-export type CreateEventInput = Omit<CreateEventProps, 'id'>;
-
-export interface EventServiceDependencies {
-  eventRepository: EventRepository;
-  clock: Clock;
-  generateId?: () => string;
+function eventNotFound(id: string): NotFoundError {
+  return new NotFoundError('EVENT_NOT_FOUND', 'This event does not exist.', { details: { id } });
 }
 
 /** Business rules for managing events. Knows nothing about HTTP or SQL. */
@@ -45,22 +50,23 @@ export class EventService {
 
   async createEvent(input: CreateEventInput): Promise<Event> {
     const event = Event.create({ ...input, id: this.generateId() });
-
-    if (event.hasStarted(this.clock.now())) {
-      throw new BusinessRuleError('EVENT_START_IN_PAST', 'An event must start in the future.');
-    }
-
-    const existing = await this.eventRepository.findByCode(event.code);
-    if (existing) {
-      throw new ConflictError(
-        'EVENT_CODE_TAKEN',
-        `Another event already uses the code ${event.code.value}.`,
-        { details: { code: event.code.value } },
-      );
-    }
+    await this.assertCanBeSaved(event);
 
     await this.eventRepository.create(event);
     return event;
+  }
+
+  /** Replaces an event's editable details. The seat count is never changed here. */
+  async updateEvent(id: string, details: UpdateEventInput): Promise<Event> {
+    const existing = await this.eventRepository.findById(id);
+    if (!existing) throw eventNotFound(id);
+
+    const updated = existing.withDetails(details);
+    await this.assertCanBeSaved(updated);
+
+    const saved = await this.eventRepository.updateDetails(updated);
+    if (!saved) throw eventNotFound(id);
+    return saved;
   }
 
   /** Events that have not started yet, soonest first. Sold-out events are included. */
@@ -72,5 +78,21 @@ export class EventService {
   async searchEvents(criteria: EventSearchCriteria): Promise<Event[]> {
     assertValidRanges(criteria);
     return this.eventRepository.search(criteria, this.clock.now());
+  }
+
+  /** Rules shared by creating and updating: the event starts in the future and its code is free. */
+  private async assertCanBeSaved(event: Event): Promise<void> {
+    if (event.hasStarted(this.clock.now())) {
+      throw new BusinessRuleError('EVENT_START_IN_PAST', 'An event must start in the future.');
+    }
+
+    const holder = await this.eventRepository.findByCode(event.code);
+    if (holder && holder.id !== event.id) {
+      throw new ConflictError(
+        'EVENT_CODE_TAKEN',
+        `Another event already uses the code ${event.code.value}.`,
+        { details: { code: event.code.value } },
+      );
+    }
   }
 }

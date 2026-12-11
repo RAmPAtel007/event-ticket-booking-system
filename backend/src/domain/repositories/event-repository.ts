@@ -23,6 +23,13 @@ export interface EventSearchCriteria {
  */
 export interface EventRepository {
   create(event: Event): Promise<void>;
+  findById(id: string): Promise<Event | undefined>;
+  /**
+   * Saves every detail except the seat count, which a concurrent booking may be
+   * changing at the same moment. Returns the event as now stored, or undefined
+   * if it no longer exists.
+   */
+  updateDetails(event: Event): Promise<Event | undefined>;
   findByCode(code: EventCode): Promise<Event | undefined>;
   /** Events starting strictly after `now`, soonest first (ties broken by code). */
   findUpcoming(now: Date): Promise<Event[]>;

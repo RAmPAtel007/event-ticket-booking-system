@@ -30,6 +30,26 @@ export class InMemoryEventRepository implements EventRepository {
     this.events.set(event.id, event);
   }
 
+  async findById(id: string): Promise<Event | undefined> {
+    return this.events.get(id);
+  }
+
+  async updateDetails(event: Event): Promise<Event | undefined> {
+    const stored = this.events.get(event.id);
+    if (!stored) return undefined;
+    // Like the real repository, keep the stored seat count rather than the caller's.
+    const updated = stored.withDetails({
+      code: event.code.value,
+      name: event.name,
+      venue: event.venue,
+      category: event.category,
+      startsAt: event.startsAt,
+      priceCents: event.priceCents,
+    });
+    this.events.set(event.id, updated);
+    return updated;
+  }
+
   async findByCode(code: EventCode): Promise<Event | undefined> {
     return [...this.events.values()].find((event) => event.code.equals(code));
   }

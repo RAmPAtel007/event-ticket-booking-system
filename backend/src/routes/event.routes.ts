@@ -15,5 +15,6 @@ export function createEventRouter({ eventController, authenticate }: EventRouter
   // Registered before any "/:id" route, so "search" is never mistaken for an event id.
   router.get('/search', eventController.search);
   router.post('/', requireAdmin, eventController.create);
+  router.put('/:id', requireAdmin, eventController.update);
   return router;
 }
