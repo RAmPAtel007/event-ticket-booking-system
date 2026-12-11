@@ -1,5 +1,6 @@
 import { isPostgresError, PG_UNIQUE_VIOLATION } from '../db/postgres-errors';
 import type { Queryable } from '../db/queryable';
+import { isUuid } from '../db/uuid';
 import { Event } from '../domain/entities/event';
 import { eventCodeTaken } from '../domain/errors';
 import type { EventRepository, EventSearchCriteria } from '../domain/repositories/event-repository';
@@ -19,12 +20,6 @@ interface EventRow {
 const COLUMNS = 'id, code, name, venue, category, starts_at, price_cents, seats_available';
 /** "C" collation orders codes byte by byte, the same on every server whatever its locale. */
 const SOONEST_FIRST = 'ORDER BY starts_at, code COLLATE "C"';
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Ids are UUIDs, so anything else cannot match a row; checking first avoids a cast error. */
-function isUuid(id: string): boolean {
-  return UUID_PATTERN.test(id);
-}
 
 /** Rebuilds the entity through Event.create, so even stored data is re-validated. */
 function toEvent(row: EventRow): Event {

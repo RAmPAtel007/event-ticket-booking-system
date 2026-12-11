@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { toUserResponse } from '../../src/controllers/auth.controller';
 import { type CreateUserProps, User } from '../../src/domain/entities/user';
 import { ConflictError } from '../../src/domain/errors';
 import type { UserRepository } from '../../src/domain/repositories/user-repository';
@@ -22,7 +21,15 @@ function newUser(overrides: Partial<CreateUserProps> = {}): User {
 
 /** Every field, including the hash, in a comparable form. */
 function view(user: User | undefined) {
-  return user && { ...toUserResponse(user), passwordHash: user.passwordHash };
+  return (
+    user && {
+      id: user.id,
+      name: user.name,
+      email: user.email.value,
+      role: user.role,
+      passwordHash: user.passwordHash,
+    }
+  );
 }
 
 /** The behaviour every UserRepository must have: run against the fake and PostgreSQL. */
