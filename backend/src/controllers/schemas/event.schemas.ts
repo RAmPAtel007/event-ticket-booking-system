@@ -31,6 +31,11 @@ export const createEventSchema = z.strictObject({
  */
 export const updateEventSchema = createEventSchema.omit({ seatsAvailable: true });
 
+/** Body of POST /api/events/:id/add-seats. */
+export const addSeatsSchema = z.strictObject({
+  seats: z.number().int().min(1).max(1_000_000),
+});
+
 /**
  * Query string of GET /api/events/search. Values arrive as strings, so numbers are
  * coerced. Unknown parameters are rejected so a misspelt filter is never silently ignored.

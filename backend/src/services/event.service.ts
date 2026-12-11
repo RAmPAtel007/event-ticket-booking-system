@@ -69,6 +69,21 @@ export class EventService {
     return saved;
   }
 
+  /** Adds a whole, positive number of seats to an event, e.g. when a venue opens more space. */
+  async addSeats(id: string, seats: number): Promise<Event> {
+    if (!Number.isSafeInteger(seats) || seats < 1) {
+      throw new ValidationError(
+        'INVALID_SEAT_COUNT',
+        'Seats to add must be a whole number of at least 1.',
+        { details: { seats } },
+      );
+    }
+
+    const updated = await this.eventRepository.addSeats(id, seats);
+    if (!updated) throw eventNotFound(id);
+    return updated;
+  }
+
   async deleteEvent(id: string): Promise<void> {
     const removed = await this.eventRepository.remove(id);
     if (!removed) throw eventNotFound(id);

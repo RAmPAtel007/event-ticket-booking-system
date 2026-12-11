@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import type { EventService } from '../services/event.service';
 import { toEventResponse } from './event.presenter';
 import {
+  addSeatsSchema,
   createEventSchema,
   searchEventsQuerySchema,
   updateEventSchema,
@@ -23,6 +24,12 @@ export class EventController {
   update: RequestHandler<{ id: string }> = async (req, res) => {
     const details = updateEventSchema.parse(req.body);
     const event = await this.eventService.updateEvent(req.params.id, details);
+    res.json({ event: toEventResponse(event) });
+  };
+
+  addSeats: RequestHandler<{ id: string }> = async (req, res) => {
+    const { seats } = addSeatsSchema.parse(req.body);
+    const event = await this.eventService.addSeats(req.params.id, seats);
     res.json({ event: toEventResponse(event) });
   };
 

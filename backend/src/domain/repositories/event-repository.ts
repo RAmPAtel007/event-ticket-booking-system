@@ -30,6 +30,12 @@ export interface EventRepository {
    * if it no longer exists.
    */
   updateDetails(event: Event): Promise<Event | undefined>;
+  /**
+   * Increases the seat count in one atomic step (never read-then-write), so it is safe
+   * alongside concurrent bookings. Returns the event as now stored, or undefined if it
+   * does not exist.
+   */
+  addSeats(id: string, seats: number): Promise<Event | undefined>;
   /** Removes the event. Returns false if there was no such event. */
   remove(id: string): Promise<boolean>;
   findByCode(code: EventCode): Promise<Event | undefined>;

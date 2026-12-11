@@ -1,4 +1,4 @@
-import type { Event } from '../../src/domain/entities/event';
+import { Event } from '../../src/domain/entities/event';
 import type {
   EventRepository,
   EventSearchCriteria,
@@ -47,6 +47,23 @@ export class InMemoryEventRepository implements EventRepository {
       priceCents: event.priceCents,
     });
     this.events.set(event.id, updated);
+    return updated;
+  }
+
+  async addSeats(id: string, seats: number): Promise<Event | undefined> {
+    const stored = this.events.get(id);
+    if (!stored) return undefined;
+    const updated = Event.create({
+      id: stored.id,
+      code: stored.code.value,
+      name: stored.name,
+      venue: stored.venue,
+      category: stored.category,
+      startsAt: stored.startsAt,
+      priceCents: stored.priceCents,
+      seatsAvailable: stored.seatsAvailable + seats,
+    });
+    this.events.set(id, updated);
     return updated;
   }
 
