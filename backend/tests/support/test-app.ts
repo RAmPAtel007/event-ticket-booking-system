@@ -29,15 +29,22 @@ const fakeAuthenticate: RequestHandler = (req, _res, next) => {
   next();
 };
 
+export interface TestAppOptions {
+  /** Defaults to a database that is always reachable. */
+  checkDatabase?: () => Promise<void>;
+}
+
 /** The real app, wired with in-memory persistence and a fixed clock. */
-export function createTestApp() {
+export function createTestApp({ checkDatabase = async () => {} }: TestAppOptions = {}) {
   const eventRepository = new InMemoryEventRepository();
   const clock = new FixedClock(NOW);
   const eventService = new EventService({ eventRepository, clock });
+  const logger = { error: vi.fn() };
   const app = createApp({
     eventService,
     authenticate: fakeAuthenticate,
-    logger: { error: vi.fn() },
+    checkDatabase,
+    logger,
   });
-  return { app, eventRepository, clock };
+  return { app, eventRepository, clock, logger };
 }
