@@ -7,3 +7,4 @@ export {
   UnauthorizedError,
   ValidationError,
 } from './error-categories';
+export { eventCodeTaken } from './event-errors';

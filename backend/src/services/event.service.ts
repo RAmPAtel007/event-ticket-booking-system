@@ -1,5 +1,10 @@
 import { type CreateEventProps, Event, type EventDetails } from '../domain/entities/event';
-import { BusinessRuleError, ConflictError, NotFoundError, ValidationError } from '../domain/errors';
+import {
+  BusinessRuleError,
+  eventCodeTaken,
+  NotFoundError,
+  ValidationError,
+} from '../domain/errors';
 import type { Clock } from '../domain/ports/clock';
 import type { EventRepository, EventSearchCriteria } from '../domain/repositories/event-repository';
 
@@ -107,12 +112,6 @@ export class EventService {
     }
 
     const holder = await this.eventRepository.findByCode(event.code);
-    if (holder && holder.id !== event.id) {
-      throw new ConflictError(
-        'EVENT_CODE_TAKEN',
-        `Another event already uses the code ${event.code.value}.`,
-        { details: { code: event.code.value } },
-      );
-    }
+    if (holder && holder.id !== event.id) throw eventCodeTaken(event.code.value);
   }
 }

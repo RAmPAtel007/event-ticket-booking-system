@@ -1,4 +1,5 @@
 import { Event } from '../../src/domain/entities/event';
+import { eventCodeTaken } from '../../src/domain/errors';
 import type {
   EventRepository,
   EventSearchCriteria,
@@ -7,6 +8,12 @@ import type { EventCode } from '../../src/domain/value-objects/event-code';
 
 function containsIgnoringCase(text: string, fragment: string | undefined): boolean {
   return fragment === undefined || text.toLowerCase().includes(fragment.toLowerCase());
+}
+
+/** Byte-wise order, like PostgreSQL's ORDER BY ... COLLATE "C" (unaffected by locale). */
+function compareCodePoints(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
 }
 
 function matches(event: Event, criteria: EventSearchCriteria): boolean {
@@ -27,6 +34,7 @@ export class InMemoryEventRepository implements EventRepository {
   private readonly events = new Map<string, Event>();
 
   async create(event: Event): Promise<void> {
+    await this.assertCodeFree(event);
     this.events.set(event.id, event);
   }
 
@@ -37,6 +45,7 @@ export class InMemoryEventRepository implements EventRepository {
   async updateDetails(event: Event): Promise<Event | undefined> {
     const stored = this.events.get(event.id);
     if (!stored) return undefined;
+    await this.assertCodeFree(event);
     // Like the real repository, keep the stored seat count rather than the caller's.
     const updated = stored.withDetails({
       code: event.code.value,
@@ -80,13 +89,20 @@ export class InMemoryEventRepository implements EventRepository {
       .filter((event) => !event.hasStarted(now))
       .sort(
         (a, b) =>
-          a.startsAt.getTime() - b.startsAt.getTime() || a.code.value.localeCompare(b.code.value),
+          a.startsAt.getTime() - b.startsAt.getTime() ||
+          compareCodePoints(a.code.value, b.code.value),
       );
   }
 
   async search(criteria: EventSearchCriteria, now: Date): Promise<Event[]> {
     const upcoming = await this.findUpcoming(now);
     return upcoming.filter((event) => matches(event, criteria));
+  }
+
+  /** Mirrors the database's unique constraint on the event code. */
+  private async assertCodeFree(event: Event): Promise<void> {
+    const holder = await this.findByCode(event.code);
+    if (holder && holder.id !== event.id) throw eventCodeTaken(event.code.value);
   }
 
   /** Test helper: everything currently stored. */
