@@ -7,7 +7,7 @@ import { FixedClock } from '../../support/fixed-clock';
 import { InMemoryEventRepository } from '../../support/in-memory-event-repository';
 
 function validCreateInput(overrides: Partial<CreateEventInput> = {}): CreateEventInput {
-  const { id: _id, ...input } = validEventProps();
+  const { id, ...input } = validEventProps();
   return { ...input, ...overrides };
 }
 
