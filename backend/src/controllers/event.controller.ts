@@ -1,0 +1,18 @@
+import type { RequestHandler } from 'express';
+import type { EventService } from '../services/event.service';
+import { toEventResponse } from './event.presenter';
+import { createEventSchema } from './schemas/event.schemas';
+
+/** Thin HTTP adapter: validate the request, call the service, shape the response. */
+export class EventController {
+  constructor(private readonly eventService: EventService) {}
+
+  create: RequestHandler = async (req, res) => {
+    const input = createEventSchema.parse(req.body);
+    const event = await this.eventService.createEvent(input);
+    res
+      .status(201)
+      .location(`/api/events/${event.id}`)
+      .json({ event: toEventResponse(event) });
+  };
+}
