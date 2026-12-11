@@ -1,0 +1,43 @@
+import type { RequestHandler } from 'express';
+import { vi } from 'vitest';
+import { createApp } from '../../src/app';
+import { UnauthorizedError } from '../../src/domain/errors';
+import { EventService } from '../../src/services/event.service';
+import { NOW } from './event-fixtures';
+import { FixedClock } from './fixed-clock';
+import { InMemoryEventRepository } from './in-memory-event-repository';
+
+export const ADMIN_TOKEN = 'test-admin-token';
+export const USER_TOKEN = 'test-user-token';
+
+export const asAdmin = { Authorization: `Bearer ${ADMIN_TOKEN}` };
+export const asUser = { Authorization: `Bearer ${USER_TOKEN}` };
+
+/**
+ * Stands in for JWT authentication in HTTP tests, so they focus on the routes.
+ * The real authentication middleware has its own tests.
+ */
+const fakeAuthenticate: RequestHandler = (req, _res, next) => {
+  const header = req.header('authorization');
+  if (header === `Bearer ${ADMIN_TOKEN}`) {
+    req.user = { id: 'admin-1', role: 'admin' };
+  } else if (header === `Bearer ${USER_TOKEN}`) {
+    req.user = { id: 'user-1', role: 'user' };
+  } else {
+    throw new UnauthorizedError('AUTHENTICATION_REQUIRED', 'Please sign in to continue.');
+  }
+  next();
+};
+
+/** The real app, wired with in-memory persistence and a fixed clock. */
+export function createTestApp() {
+  const eventRepository = new InMemoryEventRepository();
+  const clock = new FixedClock(NOW);
+  const eventService = new EventService({ eventRepository, clock });
+  const app = createApp({
+    eventService,
+    authenticate: fakeAuthenticate,
+    logger: { error: vi.fn() },
+  });
+  return { app, eventRepository, clock };
+}
