@@ -11,6 +11,7 @@ export interface EventRouterDependencies {
 export function createEventRouter({ eventController, authenticate }: EventRouterDependencies) {
   const router = Router();
   router.use(authenticate);
+  router.get('/', eventController.listUpcoming);
   router.post('/', requireAdmin, eventController.create);
   return router;
 }

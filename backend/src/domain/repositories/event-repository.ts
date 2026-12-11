@@ -8,4 +8,6 @@ import type { EventCode } from '../value-objects/event-code';
 export interface EventRepository {
   create(event: Event): Promise<void>;
   findByCode(code: EventCode): Promise<Event | undefined>;
+  /** Events starting strictly after `now`, soonest first (ties broken by code). */
+  findUpcoming(now: Date): Promise<Event[]>;
 }

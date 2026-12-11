@@ -14,6 +14,15 @@ export class InMemoryEventRepository implements EventRepository {
     return [...this.events.values()].find((event) => event.code.equals(code));
   }
 
+  async findUpcoming(now: Date): Promise<Event[]> {
+    return this.all()
+      .filter((event) => !event.hasStarted(now))
+      .sort(
+        (a, b) =>
+          a.startsAt.getTime() - b.startsAt.getTime() || a.code.value.localeCompare(b.code.value),
+      );
+  }
+
   /** Test helper: everything currently stored. */
   all(): Event[] {
     return [...this.events.values()];

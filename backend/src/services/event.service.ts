@@ -46,4 +46,9 @@ export class EventService {
     await this.eventRepository.create(event);
     return event;
   }
+
+  /** Events that have not started yet, soonest first. Sold-out events are included. */
+  listUpcomingEvents(): Promise<Event[]> {
+    return this.eventRepository.findUpcoming(this.clock.now());
+  }
 }

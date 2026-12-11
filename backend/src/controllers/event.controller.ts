@@ -15,4 +15,9 @@ export class EventController {
       .location(`/api/events/${event.id}`)
       .json({ event: toEventResponse(event) });
   };
+
+  listUpcoming: RequestHandler = async (_req, res) => {
+    const events = await this.eventService.listUpcomingEvents();
+    res.json({ events: events.map(toEventResponse) });
+  };
 }
