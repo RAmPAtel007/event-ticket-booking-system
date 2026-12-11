@@ -185,6 +185,23 @@ describe('error handler', () => {
       expect(logger.error).toHaveBeenCalledOnce();
     });
 
+    it.each(['toString', 'constructor', 'hasOwnProperty'])(
+      'treats an error with an unrelated type "%s" as unexpected, not as a body error',
+      async (type) => {
+        const logger = createLoggerSpy();
+        const app = buildApp(
+          throwing(Object.assign(new Error('Library failure'), { type })),
+          logger,
+        );
+
+        const response = await request(app).get('/test');
+
+        expect(response.status).toBe(500);
+        expect(response.body).toStrictEqual(GENERIC_SERVER_ERROR);
+        expect(logger.error).toHaveBeenCalledOnce();
+      },
+    );
+
     it('responds 500 even when something other than an Error is thrown', async () => {
       const app = buildApp(throwing('a plain string'));
 
