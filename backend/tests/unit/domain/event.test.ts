@@ -107,4 +107,47 @@ describe('Event', () => {
       expect(Event.create(validEventProps({ seatsAvailable: 1 })).isSoldOut()).toBe(false);
     });
   });
+
+  describe('withDetails', () => {
+    const newDetails = {
+      code: 'jazz-2027',
+      name: ' Jazz Evening ',
+      venue: 'Phoenix Arena, Pune',
+      category: 'concert',
+      startsAt: new Date('2027-03-01T18:30:00.000Z'),
+      priceCents: 90_000,
+    };
+
+    it('returns a copy with the new details, keeping the id and seat count', () => {
+      const original = Event.create(validEventProps({ seatsAvailable: 42 }));
+
+      const updated = original.withDetails(newDetails);
+
+      expect(updated.id).toBe(original.id);
+      expect(updated.seatsAvailable).toBe(42);
+      expect(updated.code.value).toBe('JAZZ-2027');
+      expect(updated.name).toBe('Jazz Evening');
+      expect(updated.venue).toBe('Phoenix Arena, Pune');
+      expect(updated.startsAt).toEqual(newDetails.startsAt);
+      expect(updated.priceCents).toBe(90_000);
+    });
+
+    it('leaves the original event unchanged', () => {
+      const original = Event.create(validEventProps());
+
+      original.withDetails(newDetails);
+
+      expect(original.code.value).toBe('ROCK-2027');
+      expect(original.name).toBe('Rock Night');
+    });
+
+    it('enforces the same invariants as creation', () => {
+      const original = Event.create(validEventProps());
+
+      expectValidationError(
+        () => original.withDetails({ ...newDetails, name: '' }),
+        'INVALID_EVENT_NAME',
+      );
+    });
+  });
 });
