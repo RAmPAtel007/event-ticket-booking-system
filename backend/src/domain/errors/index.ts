@@ -1,0 +1,9 @@
+export { DomainError, type DomainErrorOptions, type ErrorDetails } from './domain-error';
+export {
+  BusinessRuleError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+  ValidationError,
+} from './error-categories';
