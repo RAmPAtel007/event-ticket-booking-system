@@ -67,6 +67,52 @@ describe('AuthService', () => {
     });
   });
 
+  describe('createAdmin', () => {
+    const ADMIN = { name: 'Site Admin', email: 'Admin@Example.com', password: 'a long admin pass' };
+
+    it('creates an account with the admin role', async () => {
+      const admin = await service.createAdmin(ADMIN);
+
+      expect(admin.role).toBe('admin');
+      expect(admin.email.value).toBe('admin@example.com');
+      expect(userRepository.all().map((user) => user.role)).toEqual(['admin']);
+    });
+
+    it('stores a hash of the password, never the password itself', async () => {
+      await service.createAdmin(ADMIN);
+
+      expect(userRepository.all()[0]?.passwordHash).toBe('hashed:a long admin pass');
+    });
+
+    it('lets the new admin sign in and receive an admin token', async () => {
+      await service.createAdmin(ADMIN);
+
+      const { token } = await service.login({ email: ADMIN.email, password: ADMIN.password });
+
+      expect(token).toBe('token:user-1:admin');
+    });
+
+    it('applies the same password and email rules as registration', async () => {
+      await expect(service.createAdmin({ ...ADMIN, password: 'short' })).rejects.toMatchObject({
+        code: 'WEAK_PASSWORD',
+      });
+      await expect(service.createAdmin({ ...ADMIN, email: 'nope' })).rejects.toMatchObject({
+        code: 'INVALID_EMAIL',
+      });
+      expect(userRepository.all()).toEqual([]);
+    });
+
+    it('refuses an email that already has an account, rather than taking it over', async () => {
+      await service.register({ ...ASHA, email: 'admin@example.com' });
+
+      const attempt = service.createAdmin(ADMIN);
+
+      await expect(attempt).rejects.toThrow(ConflictError);
+      await expect(attempt).rejects.toMatchObject({ code: 'EMAIL_TAKEN' });
+      expect(userRepository.all().map((user) => user.role)).toEqual(['user']);
+    });
+  });
+
   describe('login', () => {
     beforeEach(async () => {
       await service.register(ASHA);
