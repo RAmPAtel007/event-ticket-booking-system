@@ -31,6 +31,8 @@ export interface AppDependencies {
   frontendDir?: string;
   /** Requests allowed per window to sign-in and register, per client IP. */
   authRateLimit?: RateLimitSettings;
+  /** Proxies in front of the app, so req.ip (and the rate limit) sees the real client. */
+  trustProxy?: number;
 }
 
 /**
@@ -46,8 +48,10 @@ export function createApp({
   logger,
   frontendDir,
   authRateLimit = DEFAULT_AUTH_RATE_LIMIT,
+  trustProxy = 0,
 }: AppDependencies): Express {
   const app = express();
+  app.set('trust proxy', trustProxy);
   app.disable('x-powered-by');
   app.use(securityHeaders);
   // Real requests are a few hundred bytes; anything far larger is refused early (413).

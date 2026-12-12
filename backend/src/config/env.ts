@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 
 /** The secret shipped in .env.example. Fine on a laptop, never in production. */
@@ -51,6 +53,17 @@ const envSchema = z
       .string()
       .regex(/^\d+[smhd]$/, 'must be a duration such as 15m, 1h or 7d')
       .default('1h'),
+    // Proxies between clients and the app (1 on Render), so req.ip is the real client.
+    TRUST_PROXY: z.coerce.number().int().min(0).max(10).default(0),
+    // The Vite build to serve from the same origin; unset in development.
+    FRONTEND_DIST: z
+      .string()
+      .optional()
+      .transform((dir) => (dir ? path.resolve(dir) : undefined))
+      .refine(
+        (dir) => dir === undefined || existsSync(path.join(dir, 'index.html')),
+        'must be a built frontend folder containing index.html',
+      ),
   })
   .superRefine((env, context) => {
     if (env.NODE_ENV === 'production' && env.JWT_SECRET === EXAMPLE_JWT_SECRET) {
@@ -73,6 +86,8 @@ export interface AppConfig {
   port: number;
   database: DatabaseConfig;
   jwt: { secret: string; expiresIn: string };
+  trustProxy: number;
+  frontendDir: string | undefined;
 }
 
 /**
@@ -86,5 +101,7 @@ export function loadConfig(env: Record<string, string | undefined>): AppConfig {
     port: parsed.PORT,
     database: { url: parsed.DATABASE_URL, poolMax: parsed.DB_POOL_MAX, ssl: parsed.DB_SSL },
     jwt: { secret: parsed.JWT_SECRET, expiresIn: parsed.JWT_EXPIRES_IN },
+    trustProxy: parsed.TRUST_PROXY,
+    frontendDir: parsed.FRONTEND_DIST,
   };
 }

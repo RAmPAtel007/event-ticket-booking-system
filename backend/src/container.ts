@@ -51,6 +51,8 @@ export function createContainer(config: AppConfig, logger: Logger): Container {
     authenticate: createAuthenticate(tokenService),
     checkDatabase: () => pingDatabase(pool),
     logger,
+    frontendDir: config.frontendDir,
+    trustProxy: config.trustProxy,
   });
   return { app, pool, authService };
 }
