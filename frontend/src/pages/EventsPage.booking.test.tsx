@@ -69,6 +69,22 @@ describe('EventsPage: booking', () => {
     expect(await (await rockCard()).findByText('198 seats left')).toBeInTheDocument();
   });
 
+  it('keeps the confirmation visible when the booking took the last seats', async () => {
+    const { listUpcoming } = renderWith(
+      [eventFixture({ seatsAvailable: 2 })],
+      vi.fn().mockResolvedValue(BOOKING),
+    );
+    listUpcoming.mockResolvedValueOnce([eventFixture({ seatsAvailable: 0 })]);
+    const card = await rockCard();
+
+    const user = await setTickets(card, '2');
+    await user.click(card.getByRole('button', { name: 'Book' }));
+
+    const soldOutCard = await rockCard();
+    expect(await soldOutCard.findByRole('button', { name: 'Sold out' })).toBeDisabled();
+    expect(soldOutCard.getByRole('status')).toHaveTextContent('Booked 2 tickets for Rock Night.');
+  });
+
   it.each(['0', '1.5', ''])('refuses %j tickets without sending anything', async (value) => {
     const { book } = renderWith([eventFixture()]);
     const card = await rockCard();
