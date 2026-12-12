@@ -52,6 +52,7 @@ export function createTestApp({ checkDatabase = async () => {} }: TestAppOptions
     tokenService: new FakeTokenService(),
   });
   const bookingRepository = new InMemoryBookingRepository();
+  eventRepository.linkBookings(bookingRepository);
   const bookingService = new BookingService({
     unitOfWork: new InMemoryUnitOfWork(eventRepository, bookingRepository),
     clock,

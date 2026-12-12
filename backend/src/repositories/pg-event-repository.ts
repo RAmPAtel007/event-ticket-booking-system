@@ -1,8 +1,8 @@
-import { isPostgresError, PG_UNIQUE_VIOLATION } from '../db/postgres-errors';
+import { isPostgresError, isReferencedRowError, PG_UNIQUE_VIOLATION } from '../db/postgres-errors';
 import type { Queryable } from '../db/queryable';
 import { isUuid } from '../db/uuid';
 import { Event } from '../domain/entities/event';
-import { eventCodeTaken } from '../domain/errors';
+import { eventCodeTaken, eventHasBookings } from '../domain/errors';
 import type { EventRepository, EventSearchCriteria } from '../domain/repositories/event-repository';
 import type { EventCode } from '../domain/value-objects/event-code';
 
@@ -134,8 +134,17 @@ export class PgEventRepository implements EventRepository {
 
   async remove(id: string): Promise<boolean> {
     if (!isUuid(id)) return false;
-    const result = await this.db.query('DELETE FROM events WHERE id = $1', [id]);
-    return result.rowCount === 1;
+    try {
+      const result = await this.db.query('DELETE FROM events WHERE id = $1', [id]);
+      return result.rowCount === 1;
+    } catch (error) {
+      // ON DELETE RESTRICT on bookings.event_id: the database itself refuses, even if a
+      // booking is made at the very moment of the delete.
+      if (isReferencedRowError(error, 'bookings_event_id_fkey')) {
+        throw eventHasBookings();
+      }
+      throw error;
+    }
   }
 
   async findByCode(code: EventCode): Promise<Event | undefined> {

@@ -1,10 +1,11 @@
 import { Event } from '../../src/domain/entities/event';
-import { eventCodeTaken } from '../../src/domain/errors';
+import { eventCodeTaken, eventHasBookings } from '../../src/domain/errors';
 import type {
   EventRepository,
   EventSearchCriteria,
 } from '../../src/domain/repositories/event-repository';
 import type { EventCode } from '../../src/domain/value-objects/event-code';
+import type { InMemoryBookingRepository } from './in-memory-booking-repository';
 
 function containsIgnoringCase(text: string, fragment: string | undefined): boolean {
   return fragment === undefined || text.toLowerCase().includes(fragment.toLowerCase());
@@ -32,6 +33,12 @@ function matches(event: Event, criteria: EventSearchCriteria): boolean {
 /** Test double for EventRepository: same behaviour, stored in memory. */
 export class InMemoryEventRepository implements EventRepository {
   private events = new Map<string, Event>();
+  private bookings: InMemoryBookingRepository | undefined;
+
+  /** Lets remove() see bookings, as the database's foreign key does. */
+  linkBookings(bookings: InMemoryBookingRepository): void {
+    this.bookings = bookings;
+  }
 
   /** Lets InMemoryUnitOfWork undo a failed transaction. */
   snapshot(): () => void {
@@ -95,6 +102,10 @@ export class InMemoryEventRepository implements EventRepository {
   }
 
   async remove(id: string): Promise<boolean> {
+    // Mirrors the database's ON DELETE RESTRICT foreign key from bookings.
+    if (this.bookings?.all().some((booking) => booking.eventId === id)) {
+      throw eventHasBookings();
+    }
     return this.events.delete(id);
   }
 
