@@ -55,7 +55,7 @@ describe('EventsPage: listing', () => {
     renderEvents({ eventsApi: listing([eventFixture({ seatsAvailable: 0 })]) });
 
     await screen.findByRole('article', { name: 'Rock Night' });
-    expect(within(card('Rock Night')).getByText('Sold out')).toBeInTheDocument();
+    expect(within(card('Rock Night')).getByText('Sold out', { selector: 'p' })).toBeInTheDocument();
     expect(within(card('Rock Night')).getByRole('button', { name: /sold out/i })).toBeDisabled();
   });
 

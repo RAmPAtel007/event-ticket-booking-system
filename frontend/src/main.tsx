@@ -1,7 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
+import { ApiProvider } from './api/ApiProvider';
 import { createAuthApi } from './api/auth-api';
+import { createEventsApi } from './api/events-api';
 import { createHttpClient } from './api/http-client';
 import { AuthProvider } from './auth/AuthProvider';
 import { createSessionStore } from './auth/session-store';
@@ -18,6 +20,7 @@ const http = createHttpClient({
   onUnauthorized: () => sessionStore.clear(),
 });
 const authApi = createAuthApi(http);
+const apis = { eventsApi: createEventsApi(http) };
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -27,9 +30,11 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <AuthProvider authApi={authApi} sessionStore={sessionStore}>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      <ApiProvider apis={apis}>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </ApiProvider>
     </AuthProvider>
   </StrictMode>,
 );
