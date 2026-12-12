@@ -3,6 +3,11 @@ import { AuthController } from './controllers/auth.controller';
 import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
 import type { Logger } from './infrastructure/logger';
+import {
+  createAuthRateLimit,
+  DEFAULT_AUTH_RATE_LIMIT,
+  type RateLimitSettings,
+} from './middleware/auth-rate-limit';
 import { createErrorHandler } from './middleware/error-handler';
 import { notFoundHandler } from './middleware/not-found-handler';
 import { securityHeaders } from './middleware/security-headers';
@@ -25,7 +30,7 @@ export interface AppDependencies {
   /** Built frontend to serve from the same origin (production); omitted, API only. */
   frontendDir?: string;
   /** Requests allowed per window to sign-in and register, per client IP. */
-  authRateLimit?: { windowMs: number; limit: number };
+  authRateLimit?: RateLimitSettings;
 }
 
 /**
@@ -40,6 +45,7 @@ export function createApp({
   checkDatabase,
   logger,
   frontendDir,
+  authRateLimit = DEFAULT_AUTH_RATE_LIMIT,
 }: AppDependencies): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -50,7 +56,11 @@ export function createApp({
   const bookingController = new BookingController(bookingService);
 
   app.use('/api/health', createHealthRouter({ checkDatabase, logger }));
-  app.use('/api/auth', createAuthRouter(new AuthController(authService)));
+  app.use(
+    '/api/auth',
+    createAuthRateLimit(authRateLimit),
+    createAuthRouter(new AuthController(authService)),
+  );
   app.use(
     '/api/events',
     createEventRouter({
