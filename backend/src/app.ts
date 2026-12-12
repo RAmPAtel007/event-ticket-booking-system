@@ -8,6 +8,7 @@ import { notFoundHandler } from './middleware/not-found-handler';
 import { createAuthRouter } from './routes/auth.routes';
 import { createBookingRouter } from './routes/booking.routes';
 import { createEventRouter } from './routes/event.routes';
+import { createFrontendRouter } from './routes/frontend.routes';
 import { createHealthRouter } from './routes/health.routes';
 import type { AuthService } from './services/auth.service';
 import type { BookingService } from './services/booking.service';
@@ -20,6 +21,10 @@ export interface AppDependencies {
   authenticate: RequestHandler;
   checkDatabase: () => Promise<void>;
   logger: Logger;
+  /** Built frontend to serve from the same origin (production); omitted, API only. */
+  frontendDir?: string;
+  /** Requests allowed per window to sign-in and register, per client IP. */
+  authRateLimit?: { windowMs: number; limit: number };
 }
 
 /**
@@ -33,6 +38,7 @@ export function createApp({
   authenticate,
   checkDatabase,
   logger,
+  frontendDir,
 }: AppDependencies): Express {
   const app = express();
   app.use(express.json());
@@ -51,6 +57,8 @@ export function createApp({
   );
 
   app.use('/api/bookings', createBookingRouter({ bookingController, authenticate }));
+
+  if (frontendDir) app.use(createFrontendRouter(frontendDir));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler({ logger }));
