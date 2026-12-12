@@ -61,3 +61,18 @@ export interface Booking {
   bookedAt: string;
   cancelledAt: string | null;
 }
+
+/** The event details shown with each of the user's bookings. */
+export interface BookedEvent {
+  id: string;
+  code: string;
+  name: string;
+  venue: string;
+  startsAt: string;
+}
+
+/** One entry of GET /bookings/me. canCancel is decided by the server. */
+export interface MyBooking extends Booking {
+  canCancel: boolean;
+  event: BookedEvent;
+}
