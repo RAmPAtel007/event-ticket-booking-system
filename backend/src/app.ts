@@ -5,6 +5,7 @@ import { EventController } from './controllers/event.controller';
 import type { Logger } from './infrastructure/logger';
 import { createErrorHandler } from './middleware/error-handler';
 import { notFoundHandler } from './middleware/not-found-handler';
+import { securityHeaders } from './middleware/security-headers';
 import { createAuthRouter } from './routes/auth.routes';
 import { createBookingRouter } from './routes/booking.routes';
 import { createEventRouter } from './routes/event.routes';
@@ -41,7 +42,10 @@ export function createApp({
   frontendDir,
 }: AppDependencies): Express {
   const app = express();
-  app.use(express.json());
+  app.disable('x-powered-by');
+  app.use(securityHeaders);
+  // Real requests are a few hundred bytes; anything far larger is refused early (413).
+  app.use(express.json({ limit: '10kb' }));
 
   const bookingController = new BookingController(bookingService);
 
