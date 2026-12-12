@@ -26,6 +26,9 @@ export function AppLayout() {
             <NavLink to="/events" className={navLinkClass}>
               Events
             </NavLink>
+            <NavLink to="/bookings" className={navLinkClass}>
+              My bookings
+            </NavLink>
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted">{user?.name}</span>

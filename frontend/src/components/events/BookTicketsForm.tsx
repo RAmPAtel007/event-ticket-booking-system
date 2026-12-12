@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react';
+import { Link } from 'react-router';
 import { errorMessage } from '../../api/error-message';
 import { ApiError } from '../../api/http-client';
 import type { Booking, EventSummary } from '../../api/types';
@@ -33,6 +34,18 @@ function confirmationFor(booking: Booking, event: EventSummary): string {
   return `Booked ${tickets} for ${event.name}. Total ${formatPrice(booking.totalPriceCents)}.`;
 }
 
+/** The success message, with the way to see and manage the booking. */
+function BookingConfirmation({ text }: { text: string }) {
+  return (
+    <Alert tone="success">
+      {text}{' '}
+      <Link to="/bookings" className="font-medium underline underline-offset-4">
+        View my bookings
+      </Link>
+    </Alert>
+  );
+}
+
 interface BookTicketsFormProps {
   event: EventSummary;
   /** Seats changed: the page reloads the events. */
@@ -61,7 +74,7 @@ export function BookTicketsForm({ event, onBooked, onEventChanged }: BookTickets
     return (
       <div className="flex flex-col gap-3">
         {/* Still shown if this user's own booking just took the last seats. */}
-        {confirmation && <Alert tone="success">{confirmation}</Alert>}
+        {confirmation && <BookingConfirmation text={confirmation} />}
         <Button disabled className="w-full">
           {closedReason}
         </Button>
@@ -96,7 +109,7 @@ export function BookTicketsForm({ event, onBooked, onEventChanged }: BookTickets
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
       {serverError && <Alert>{serverError}</Alert>}
-      {confirmation && <Alert tone="success">{confirmation}</Alert>}
+      {confirmation && <BookingConfirmation text={confirmation} />}
       <TextField
         label="Tickets"
         type="number"
