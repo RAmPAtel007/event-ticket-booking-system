@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AuthApi } from '../api/auth-api';
 import { ApiError } from '../api/http-client';
 import { ADMIN, ASHA, sessionFor } from '../test/session-fixtures';
-import { AuthProvider, useAuth } from './AuthContext';
+import { AuthProvider } from './AuthProvider';
+import { useAuth } from './useAuth';
 import { createSessionStore, type SessionStore } from './session-store';
 
 function fakeAuthApi(overrides: Partial<AuthApi> = {}): AuthApi {
