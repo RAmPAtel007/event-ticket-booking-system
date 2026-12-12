@@ -9,7 +9,7 @@ import type { BookingsApi } from '../api/bookings-api';
 import type { EventsApi } from '../api/events-api';
 import { AuthProvider } from '../auth/AuthProvider';
 import { createSessionStore, type SessionStore } from '../auth/session-store';
-import { ASHA, sessionFor } from '../test/session-fixtures';
+import { ADMIN, ASHA, sessionFor } from '../test/session-fixtures';
 import { AppRoutes } from './AppRoutes';
 
 describe('AppRoutes', () => {
@@ -96,6 +96,36 @@ describe('AppRoutes', () => {
 
   it('asks a signed-out visitor to sign in before showing bookings', () => {
     renderAt('/bookings');
+
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('shows admins a "Manage events" link that opens the admin page', async () => {
+    sessionStore.save(sessionFor(ADMIN));
+    renderAt('/events');
+
+    await userEvent.click(screen.getByRole('link', { name: 'Manage events' }));
+
+    expect(screen.getByRole('heading', { name: 'Manage events' })).toBeInTheDocument();
+  });
+
+  it('does not offer the admin page to an ordinary user', () => {
+    sessionStore.save(sessionFor(ASHA));
+    renderAt('/events');
+
+    expect(screen.queryByRole('link', { name: 'Manage events' })).not.toBeInTheDocument();
+  });
+
+  it('tells an ordinary user who opens the admin address that it is for admins only', () => {
+    sessionStore.save(sessionFor(ASHA));
+    renderAt('/admin/events');
+
+    expect(screen.getByRole('heading', { name: 'Admins only' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Manage events' })).not.toBeInTheDocument();
+  });
+
+  it('asks a signed-out visitor to sign in before the admin page', () => {
+    renderAt('/admin/events');
 
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
