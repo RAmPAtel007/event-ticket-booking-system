@@ -1,0 +1,43 @@
+# Render Blueprint: one web service that serves the API and the built React app from a
+# single origin, so the browser needs no CORS. The database is Neon (see docs/deployment.md).
+services:
+  - type: web
+    name: event-ticket-booking
+    runtime: node
+    plan: free
+    # The closest Render region to India.
+    region: singapore
+    # Dev dependencies are needed to compile both apps, even with NODE_ENV=production.
+    buildCommand: >-
+      npm ci --prefix frontend --include=dev &&
+      npm run build --prefix frontend &&
+      npm ci --prefix backend --include=dev &&
+      npm run build --prefix backend
+    # Runs from backend/: applies pending migrations, then serves API and app.
+    startCommand: npm start --prefix backend
+    healthCheckPath: /api/health
+    # Deploy a commit only after its CI checks pass on GitHub.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      # Render puts one proxy in front of the app; needed for per-visitor rate limits.
+      - key: TRUST_PROXY
+        value: '1'
+      # Relative to backend/, where the start command runs.
+      - key: FRONTEND_DIST
+        value: ../frontend/dist
+      # Neon requires TLS; the certificate is verified.
+      - key: DB_SSL
+        value: 'true'
+      # A small pool: the free Neon plan and a single free instance need few connections.
+      - key: DB_POOL_MAX
+        value: '5'
+      # Render generates a random 256-bit secret; it never appears in the repository.
+      - key: JWT_SECRET
+        generateValue: true
+      # Paste the Neon connection string in the Render dashboard; never commit it.
+      - key: DATABASE_URL
+        sync: false
