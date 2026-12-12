@@ -2,7 +2,9 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { vi } from 'vitest';
+import { ApiProvider } from '../api/ApiProvider';
 import type { AuthApi } from '../api/auth-api';
+import type { EventsApi } from '../api/events-api';
 import type { Session } from '../api/types';
 import { AuthProvider } from '../auth/AuthProvider';
 import { createSessionStore } from '../auth/session-store';
@@ -20,12 +22,16 @@ export interface RenderOptions {
   /** The page under test is mounted at this path. */
   path?: string;
   authApi?: Partial<AuthApi>;
+  eventsApi?: Partial<EventsApi>;
   session?: Session | null;
 }
 
 /** Renders a page inside the router and auth provider, as the real app does. */
 export function renderPage(page: ReactElement, options: RenderOptions = {}) {
-  const { route = '/', routeState, path = route, session = null } = options;
+  const { route = '/', routeState, session = null } = options;
+  const [pathname = '/', query = ''] = route.split('?');
+  const search = query ? `?${query}` : '';
+  const path = options.path ?? pathname;
   localStorage.clear();
   const sessionStore = createSessionStore(localStorage);
   if (session) sessionStore.save(session);
@@ -34,16 +40,24 @@ export function renderPage(page: ReactElement, options: RenderOptions = {}) {
     register: vi.fn().mockResolvedValue(sessionFor()),
     ...options.authApi,
   };
+  const eventsApi: EventsApi = {
+    listUpcoming: vi.fn().mockResolvedValue([]),
+    search: vi.fn().mockResolvedValue([]),
+    book: vi.fn().mockRejectedValue(new Error('book() was not set up for this test')),
+    ...options.eventsApi,
+  };
 
   const utils = render(
     <AuthProvider authApi={authApi} sessionStore={sessionStore}>
-      <MemoryRouter initialEntries={[{ pathname: route, state: routeState }]}>
-        <Routes>
-          <Route path={path} element={page} />
-          <Route path="*" element={<CurrentPath />} />
-        </Routes>
-      </MemoryRouter>
+      <ApiProvider apis={{ eventsApi }}>
+        <MemoryRouter initialEntries={[{ pathname, search, state: routeState }]}>
+          <Routes>
+            <Route path={path} element={page} />
+            <Route path="*" element={<CurrentPath />} />
+          </Routes>
+        </MemoryRouter>
+      </ApiProvider>
     </AuthProvider>,
   );
-  return { ...utils, authApi, sessionStore };
+  return { ...utils, authApi, eventsApi, sessionStore };
 }

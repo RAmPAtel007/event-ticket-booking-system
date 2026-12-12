@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiProvider } from '../api/ApiProvider';
 import type { AuthApi } from '../api/auth-api';
+import type { EventsApi } from '../api/events-api';
 import { AuthProvider } from '../auth/AuthProvider';
 import { createSessionStore, type SessionStore } from '../auth/session-store';
 import { ASHA, sessionFor } from '../test/session-fixtures';
@@ -11,6 +13,11 @@ import { AppRoutes } from './AppRoutes';
 describe('AppRoutes', () => {
   let sessionStore: SessionStore;
   let authApi: AuthApi;
+  const eventsApi: EventsApi = {
+    listUpcoming: vi.fn().mockResolvedValue([]),
+    search: vi.fn().mockResolvedValue([]),
+    book: vi.fn(),
+  };
 
   beforeEach(() => {
     localStorage.clear();
@@ -24,9 +31,11 @@ describe('AppRoutes', () => {
   function renderAt(path: string) {
     return render(
       <AuthProvider authApi={authApi} sessionStore={sessionStore}>
-        <MemoryRouter initialEntries={[path]}>
-          <AppRoutes />
-        </MemoryRouter>
+        <ApiProvider apis={{ eventsApi }}>
+          <MemoryRouter initialEntries={[path]}>
+            <AppRoutes />
+          </MemoryRouter>
+        </ApiProvider>
       </AuthProvider>,
     );
   }
