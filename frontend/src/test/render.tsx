@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
+import type { AdminApi } from '../api/admin-api';
 import type { AuthApi } from '../api/auth-api';
 import type { BookingsApi } from '../api/bookings-api';
 import type { EventsApi } from '../api/events-api';
@@ -25,6 +26,7 @@ export interface RenderOptions {
   authApi?: Partial<AuthApi>;
   eventsApi?: Partial<EventsApi>;
   bookingsApi?: Partial<BookingsApi>;
+  adminApi?: Partial<AdminApi>;
   session?: Session | null;
 }
 
@@ -53,10 +55,18 @@ export function renderPage(page: ReactElement, options: RenderOptions = {}) {
     cancel: vi.fn().mockRejectedValue(new Error('cancel() was not set up for this test')),
     ...options.bookingsApi,
   };
+  const notSetUp = (name: string) => vi.fn().mockRejectedValue(new Error(`${name} was not set up`));
+  const adminApi: AdminApi = {
+    createEvent: notSetUp('createEvent'),
+    updateEvent: notSetUp('updateEvent'),
+    addSeats: notSetUp('addSeats'),
+    deleteEvent: notSetUp('deleteEvent'),
+    ...options.adminApi,
+  };
 
   const utils = render(
     <AuthProvider authApi={authApi} sessionStore={sessionStore}>
-      <ApiProvider apis={{ eventsApi, bookingsApi }}>
+      <ApiProvider apis={{ eventsApi, bookingsApi, adminApi }}>
         <MemoryRouter initialEntries={[{ pathname, search, state: routeState }]}>
           <Routes>
             <Route path={path} element={page} />
@@ -66,5 +76,5 @@ export function renderPage(page: ReactElement, options: RenderOptions = {}) {
       </ApiProvider>
     </AuthProvider>,
   );
-  return { ...utils, authApi, eventsApi, bookingsApi, sessionStore };
+  return { ...utils, authApi, eventsApi, bookingsApi, adminApi, sessionStore };
 }
