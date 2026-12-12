@@ -1,8 +1,9 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'danger';
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+/** Accepts a ref (React 19 passes it as a prop), e.g. to move focus to the button. */
+interface ButtonProps extends ComponentPropsWithRef<'button'> {
   variant?: Variant;
   /** While true the button is disabled and shows loadingText, so it cannot be pressed twice. */
   isLoading?: boolean;
