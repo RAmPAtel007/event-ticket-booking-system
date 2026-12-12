@@ -1,5 +1,6 @@
 import express, { type Express, type RequestHandler } from 'express';
 import { AuthController } from './controllers/auth.controller';
+import { BookingController } from './controllers/booking.controller';
 import { EventController } from './controllers/event.controller';
 import type { Logger } from './infrastructure/logger';
 import { createErrorHandler } from './middleware/error-handler';
@@ -8,11 +9,13 @@ import { createAuthRouter } from './routes/auth.routes';
 import { createEventRouter } from './routes/event.routes';
 import { createHealthRouter } from './routes/health.routes';
 import type { AuthService } from './services/auth.service';
+import type { BookingService } from './services/booking.service';
 import type { EventService } from './services/event.service';
 
 export interface AppDependencies {
   eventService: EventService;
   authService: AuthService;
+  bookingService: BookingService;
   authenticate: RequestHandler;
   checkDatabase: () => Promise<void>;
   logger: Logger;
@@ -25,6 +28,7 @@ export interface AppDependencies {
 export function createApp({
   eventService,
   authService,
+  bookingService,
   authenticate,
   checkDatabase,
   logger,
@@ -32,12 +36,17 @@ export function createApp({
   const app = express();
   app.use(express.json());
 
+  const bookingController = new BookingController(bookingService);
+
   app.use('/api/health', createHealthRouter({ checkDatabase, logger }));
   app.use('/api/auth', createAuthRouter(new AuthController(authService)));
-
   app.use(
     '/api/events',
-    createEventRouter({ eventController: new EventController(eventService), authenticate }),
+    createEventRouter({
+      eventController: new EventController(eventService),
+      bookingController,
+      authenticate,
+    }),
   );
 
   app.use(notFoundHandler);

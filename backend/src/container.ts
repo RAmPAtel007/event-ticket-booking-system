@@ -2,6 +2,7 @@ import type { Express } from 'express';
 import type { Pool } from 'pg';
 import { createApp } from './app';
 import type { AppConfig } from './config/env';
+import { PgUnitOfWork } from './db/pg-unit-of-work';
 import { createPool, pingDatabase } from './db/pool';
 import type { Logger } from './infrastructure/logger';
 import { JwtTokenService } from './infrastructure/security/jwt-token-service';
@@ -10,6 +11,7 @@ import { createAuthenticate } from './middleware/authenticate';
 import { PgEventRepository } from './repositories/pg-event-repository';
 import { PgUserRepository } from './repositories/pg-user-repository';
 import { AuthService } from './services/auth.service';
+import { BookingService } from './services/booking.service';
 import { EventService } from './services/event.service';
 
 export interface Container {
@@ -37,9 +39,15 @@ export function createContainer(config: AppConfig, logger: Logger): Container {
     tokenService,
   });
 
+  const bookingService = new BookingService({
+    unitOfWork: new PgUnitOfWork(pool),
+    clock: systemClock,
+  });
+
   const app = createApp({
     eventService,
     authService,
+    bookingService,
     authenticate: createAuthenticate(tokenService),
     checkDatabase: () => pingDatabase(pool),
     logger,
