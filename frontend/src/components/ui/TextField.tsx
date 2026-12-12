@@ -26,8 +26,12 @@ export function TextField({ label, hint, error, className = '', ...inputProps }:
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={`h-12 rounded-xl border bg-white px-4 text-ink transition-colors placeholder:text-muted focus:border-brand focus:outline-none ${
-          error ? 'border-danger' : 'border-line'
+        // Focus shows as a ring in the field's own colour, so an invalid field stays red
+        // while the user fixes it and still has a clear focus indicator.
+        className={`h-12 rounded-xl border bg-white px-4 text-ink transition-colors placeholder:text-muted focus:ring-4 focus:outline-none ${
+          error
+            ? 'border-danger focus:ring-danger/20'
+            : 'border-line focus:border-brand focus:ring-brand/15'
         }`}
         {...inputProps}
       />
