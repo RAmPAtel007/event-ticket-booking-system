@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+import type { AdminApi } from './admin-api';
 import type { BookingsApi } from './bookings-api';
 import type { EventsApi } from './events-api';
 
@@ -6,6 +7,7 @@ import type { EventsApi } from './events-api';
 export interface Apis {
   eventsApi: EventsApi;
   bookingsApi: BookingsApi;
+  adminApi: AdminApi;
 }
 
 export const ApiContext = createContext<Apis | null>(null);

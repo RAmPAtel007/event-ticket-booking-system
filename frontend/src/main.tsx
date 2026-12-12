@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { ApiProvider } from './api/ApiProvider';
+import { createAdminApi } from './api/admin-api';
 import { createAuthApi } from './api/auth-api';
 import { createBookingsApi } from './api/bookings-api';
 import { createEventsApi } from './api/events-api';
@@ -21,7 +22,11 @@ const http = createHttpClient({
   onUnauthorized: () => sessionStore.clear(),
 });
 const authApi = createAuthApi(http);
-const apis = { eventsApi: createEventsApi(http), bookingsApi: createBookingsApi(http) };
+const apis = {
+  eventsApi: createEventsApi(http),
+  bookingsApi: createBookingsApi(http),
+  adminApi: createAdminApi(http),
+};
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
