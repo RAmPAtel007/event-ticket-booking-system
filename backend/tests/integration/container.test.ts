@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { loadConfig } from '../../src/config/env';
 import { createContainer } from '../../src/container';
 import { migrate } from '../../src/db/migrate';
-import { describeWithDatabase } from '../support/test-database';
+import { deleteAllRows, describeWithDatabase } from '../support/test-database';
 
 /** The production wiring, pointed at the test database. */
 describeWithDatabase('createContainer', () => {
@@ -20,6 +20,7 @@ describeWithDatabase('createContainer', () => {
     });
     ({ app, pool } = createContainer(config, { error: vi.fn() }));
     await migrate(pool);
+    await deleteAllRows(pool);
   });
 
   afterAll(async () => {
@@ -38,6 +39,37 @@ describeWithDatabase('createContainer', () => {
 
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe('AUTHENTICATION_REQUIRED');
+  });
+
+  it('lets a new account register, sign in and use its token on protected routes', async () => {
+    const account = { name: 'Asha Rao', email: 'asha@example.com', password: 'correct horse' };
+    const registered = await request(app).post('/api/auth/register').send(account);
+    expect(registered.status).toBe(201);
+
+    const signedIn = await request(app)
+      .post('/api/auth/login')
+      .send({ email: account.email, password: account.password });
+    expect(signedIn.status).toBe(200);
+
+    const events = await request(app)
+      .get('/api/events')
+      .set('Authorization', `Bearer ${signedIn.body.token}`);
+    expect(events.status).toBe(200);
+    expect(events.body).toEqual({ events: [] });
+  });
+
+  it('refuses admin-only routes to an ordinary account', async () => {
+    const registered = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Ravi', email: 'ravi@example.com', password: 'correct horse' });
+
+    const response = await request(app)
+      .post('/api/events/00000000-0000-4000-8000-000000000000/add-seats')
+      .set('Authorization', `Bearer ${registered.body.token}`)
+      .send({ seats: 5 });
+
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('ADMIN_ONLY');
   });
 
   it('answers unknown routes with the standard 404 error', async () => {
