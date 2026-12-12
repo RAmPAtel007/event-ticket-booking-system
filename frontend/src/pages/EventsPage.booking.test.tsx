@@ -66,6 +66,10 @@ describe('EventsPage: booking', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Booked 2 tickets for Rock Night. Total ₹3,000.',
     );
+    expect(screen.getByRole('link', { name: 'View my bookings' })).toHaveAttribute(
+      'href',
+      '/bookings',
+    );
     expect(await (await rockCard()).findByText('198 seats left')).toBeInTheDocument();
   });
 

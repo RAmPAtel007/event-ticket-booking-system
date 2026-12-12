@@ -78,6 +78,21 @@ describe('AppRoutes', () => {
     expect(sessionStore.getSession()).toBeNull();
   });
 
+  it('opens My bookings from the header', async () => {
+    sessionStore.save(sessionFor(ASHA));
+    renderAt('/events');
+
+    await userEvent.click(screen.getByRole('link', { name: 'My bookings' }));
+
+    expect(screen.getByRole('heading', { name: 'My bookings' })).toBeInTheDocument();
+  });
+
+  it('asks a signed-out visitor to sign in before showing bookings', () => {
+    renderAt('/bookings');
+
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
   it('answers an unknown address with a page that leads back', () => {
     renderAt('/no/such/page');
 
