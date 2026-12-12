@@ -3,11 +3,14 @@ import { vi } from 'vitest';
 import { createApp } from '../../src/app';
 import { UnauthorizedError } from '../../src/domain/errors';
 import { AuthService } from '../../src/services/auth.service';
+import { BookingService } from '../../src/services/booking.service';
 import { EventService } from '../../src/services/event.service';
 import { NOW } from './event-fixtures';
 import { FixedClock } from './fixed-clock';
 import { FakePasswordHasher, FakeTokenService } from './fake-security';
+import { InMemoryBookingRepository } from './in-memory-booking-repository';
 import { InMemoryEventRepository } from './in-memory-event-repository';
+import { InMemoryUnitOfWork } from './in-memory-unit-of-work';
 import { InMemoryUserRepository } from './in-memory-user-repository';
 
 export const ADMIN_TOKEN = 'test-admin-token';
@@ -48,13 +51,19 @@ export function createTestApp({ checkDatabase = async () => {} }: TestAppOptions
     passwordHasher: new FakePasswordHasher(),
     tokenService: new FakeTokenService(),
   });
+  const bookingRepository = new InMemoryBookingRepository();
+  const bookingService = new BookingService({
+    unitOfWork: new InMemoryUnitOfWork(eventRepository, bookingRepository),
+    clock,
+  });
   const logger = { error: vi.fn() };
   const app = createApp({
     eventService,
     authService,
+    bookingService,
     authenticate: fakeAuthenticate,
     checkDatabase,
     logger,
   });
-  return { app, eventRepository, userRepository, clock, logger };
+  return { app, eventRepository, userRepository, bookingRepository, clock, logger };
 }

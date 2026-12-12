@@ -5,6 +5,8 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { loadConfig } from '../../src/config/env';
 import { createContainer } from '../../src/container';
 import { migrate } from '../../src/db/migrate';
+import { PgEventRepository } from '../../src/repositories/pg-event-repository';
+import { seedEvent } from '../support/pg-seed';
 import { deleteAllRows, describeWithDatabase } from '../support/test-database';
 
 /** The production wiring, pointed at the test database. */
@@ -70,6 +72,26 @@ describeWithDatabase('createContainer', () => {
 
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe('ADMIN_ONLY');
+  });
+
+  it('books tickets end to end, taking the seats in PostgreSQL', async () => {
+    // Starts a month from the real clock, since the production wiring uses real time.
+    const event = await seedEvent(pool, {
+      startsAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      seatsAvailable: 100,
+    });
+    const registered = await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'Meera', email: 'meera@example.com', password: 'correct horse' });
+
+    const response = await request(app)
+      .post(`/api/events/${event.id}/book`)
+      .set('Authorization', `Bearer ${registered.body.token}`)
+      .send({ tickets: 2 });
+
+    expect(response.status).toBe(201);
+    expect(response.body.booking.totalPriceCents).toBe(2 * event.priceCents);
+    expect((await new PgEventRepository(pool).findById(event.id))?.seatsAvailable).toBe(98);
   });
 
   it('answers unknown routes with the standard 404 error', async () => {
