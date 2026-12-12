@@ -38,10 +38,18 @@ const fakeAuthenticate: RequestHandler = (req, _res, next) => {
 export interface TestAppOptions {
   /** Defaults to a database that is always reachable. */
   checkDatabase?: () => Promise<void>;
+  /** Folder of a built frontend to serve; omitted, the app is API-only (as in development). */
+  frontendDir?: string;
+  /** Sign-in rate limit; omitted, tests get a limit high enough never to interfere. */
+  authRateLimit?: { windowMs: number; limit: number };
 }
 
 /** The real app, wired with in-memory persistence and a fixed clock. */
-export function createTestApp({ checkDatabase = async () => {} }: TestAppOptions = {}) {
+export function createTestApp({
+  checkDatabase = async () => {},
+  frontendDir,
+  authRateLimit = { windowMs: 60_000, limit: 10_000 },
+}: TestAppOptions = {}) {
   const eventRepository = new InMemoryEventRepository();
   const clock = new FixedClock(NOW);
   const eventService = new EventService({ eventRepository, clock });
@@ -65,6 +73,8 @@ export function createTestApp({ checkDatabase = async () => {} }: TestAppOptions
     authenticate: fakeAuthenticate,
     checkDatabase,
     logger,
+    frontendDir,
+    authRateLimit,
   });
   return { app, eventRepository, userRepository, bookingRepository, clock, logger };
 }
