@@ -2,7 +2,7 @@ import { type CreateEventProps, Event, type EventDetails } from '../domain/entit
 import {
   BusinessRuleError,
   eventCodeTaken,
-  NotFoundError,
+  eventNotFound,
   ValidationError,
 } from '../domain/errors';
 import type { Clock } from '../domain/ports/clock';
@@ -31,10 +31,6 @@ function assertValidRanges(criteria: EventSearchCriteria): void {
       'The minimum price must not be higher than the maximum price.',
     );
   }
-}
-
-function eventNotFound(id: string): NotFoundError {
-  return new NotFoundError('EVENT_NOT_FOUND', 'This event does not exist.', { details: { id } });
 }
 
 /** Business rules for managing events. Knows nothing about HTTP or SQL. */

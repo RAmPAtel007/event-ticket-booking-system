@@ -109,6 +109,18 @@ export class PgEventRepository implements EventRepository {
     );
   }
 
+  async reserveSeats(id: string, tickets: number, now: Date): Promise<Event | undefined> {
+    if (!isUuid(id)) return undefined;
+    // Check and decrement in one statement: the row lock makes concurrent bookings queue up,
+    // and each re-checks the condition against the latest count, so seats never go negative.
+    return this.findOne(
+      `UPDATE events SET seats_available = seats_available - $2
+        WHERE id = $1 AND seats_available >= $2 AND starts_at > $3
+    RETURNING ${COLUMNS}`,
+      [id, tickets, now],
+    );
+  }
+
   async remove(id: string): Promise<boolean> {
     if (!isUuid(id)) return false;
     const result = await this.db.query('DELETE FROM events WHERE id = $1', [id]);

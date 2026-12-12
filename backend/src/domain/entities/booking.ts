@@ -34,7 +34,8 @@ function invalidState(message: string): ValidationError {
   return new ValidationError('INVALID_BOOKING_STATE', message);
 }
 
-function requireTickets(tickets: number): number {
+/** Exported so a booking can be refused before any seat is touched. */
+export function requireTicketCount(tickets: number): number {
   if (!Number.isSafeInteger(tickets) || tickets < 1) {
     throw new ValidationError(
       'INVALID_TICKET_COUNT',
@@ -106,7 +107,7 @@ export class Booking {
   private constructor(private readonly state: BookingState) {}
 
   static create(props: CreateBookingProps): Booking {
-    const tickets = requireTickets(props.tickets);
+    const tickets = requireTicketCount(props.tickets);
     const unitPriceCents = requireUnitPrice(props.unitPriceCents);
     requireStoredTotal(tickets, unitPriceCents);
     const bookedAt = requireValidTime(props.bookedAt);

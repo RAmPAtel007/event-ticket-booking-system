@@ -7,5 +7,5 @@ export {
   UnauthorizedError,
   ValidationError,
 } from './error-categories';
-export { eventCodeTaken } from './event-errors';
+export { eventAlreadyStarted, eventCodeTaken, eventNotFound } from './event-errors';
 export { emailTaken } from './user-errors';

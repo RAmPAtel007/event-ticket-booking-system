@@ -56,11 +56,11 @@ describe('BookingService.bookTickets', () => {
 
   it('keeps the price paid when the event price changes later', async () => {
     await service.bookTickets(ASHA, 'rock', 1);
-    const event = await events.findById('rock');
     await events.updateDetails(
-      event!.withDetails({ ...validEventProps({ id: 'rock' }), priceCents: 999_999 }),
+      Event.create(validEventProps({ id: 'rock', seatsAvailable: 9, priceCents: 999_999 })),
     );
 
+    expect((await events.findById('rock'))?.priceCents).toBe(999_999);
     expect(bookings.all()[0]?.unitPriceCents).toBe(150_000);
   });
 

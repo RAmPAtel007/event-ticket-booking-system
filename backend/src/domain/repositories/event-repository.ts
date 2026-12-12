@@ -36,6 +36,12 @@ export interface EventRepository {
    * does not exist.
    */
   addSeats(id: string, seats: number): Promise<Event | undefined>;
+  /**
+   * Takes `tickets` seats in one atomic step, and only if the event exists, has not started
+   * by `now` and has that many seats left, so two bookings can never oversell it.
+   * Returns the event as now stored, or undefined if nothing was changed.
+   */
+  reserveSeats(id: string, tickets: number, now: Date): Promise<Event | undefined>;
   /** Removes the event. Returns false if there was no such event. */
   remove(id: string): Promise<boolean>;
   findByCode(code: EventCode): Promise<Event | undefined>;

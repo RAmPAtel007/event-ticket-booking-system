@@ -84,6 +84,12 @@ export class InMemoryEventRepository implements EventRepository {
     return updated;
   }
 
+  async reserveSeats(id: string, tickets: number, now: Date): Promise<Event | undefined> {
+    const stored = this.events.get(id);
+    if (!stored || stored.hasStarted(now) || stored.seatsAvailable < tickets) return undefined;
+    return this.addSeats(id, -tickets);
+  }
+
   async remove(id: string): Promise<boolean> {
     return this.events.delete(id);
   }
