@@ -1,4 +1,4 @@
-import { Booking, requireTicketCount } from '../domain/entities/booking';
+import { Booking, isCancellable, requireTicketCount } from '../domain/entities/booking';
 import type { Event } from '../domain/entities/event';
 import { BusinessRuleError, eventAlreadyStarted, eventNotFound } from '../domain/errors';
 import type { Clock } from '../domain/ports/clock';
@@ -10,6 +10,13 @@ export interface BookingServiceDependencies {
   unitOfWork: UnitOfWork;
   clock: Clock;
   generateId?: () => string;
+}
+
+/** A booking as its owner sees it: with its event, and whether it can still be cancelled. */
+export interface MyBooking {
+  booking: Booking;
+  event: Event;
+  canCancel: boolean;
 }
 
 function insufficientSeats(requested: number, available: number): BusinessRuleError {
@@ -79,6 +86,25 @@ export class BookingService {
       });
       await bookings.create(booking);
       return booking;
+    });
+  }
+
+  /** The user's own bookings only, newest first. Read in one transaction for a consistent view. */
+  async listMyBookings(user: AuthenticatedUser): Promise<MyBooking[]> {
+    const now = this.clock.now();
+    return this.unitOfWork.run(async ({ events, bookings }) => {
+      const mine = await bookings.findByUser(user.id);
+      const eventIds = [...new Set(mine.map((booking) => booking.eventId))];
+      const eventsById = new Map((await events.findByIds(eventIds)).map((e) => [e.id, e]));
+
+      return mine.map((booking) => {
+        const event = eventsById.get(booking.eventId);
+        if (!event) {
+          // The foreign key keeps an event as long as it has bookings, so this means corruption.
+          throw new Error(`Booking ${booking.id} refers to missing event ${booking.eventId}`);
+        }
+        return { booking, event, canCancel: isCancellable(booking, event, now) };
+      });
     });
   }
 }

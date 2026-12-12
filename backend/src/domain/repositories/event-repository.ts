@@ -24,6 +24,8 @@ export interface EventSearchCriteria {
 export interface EventRepository {
   create(event: Event): Promise<void>;
   findById(id: string): Promise<Event | undefined>;
+  /** The events with these ids, in no particular order; unknown ids are skipped. */
+  findByIds(ids: readonly string[]): Promise<Event[]>;
   /**
    * Saves every detail except the seat count, which a concurrent booking may be
    * changing at the same moment. Returns the event as now stored, or undefined

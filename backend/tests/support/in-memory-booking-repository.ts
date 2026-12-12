@@ -13,6 +13,15 @@ export class InMemoryBookingRepository implements BookingRepository {
     return this.bookings.get(id);
   }
 
+  async findByUser(userId: string): Promise<Booking[]> {
+    return this.all()
+      .filter((booking) => booking.isOwnedBy(userId))
+      .sort(
+        (a, b) =>
+          b.bookedAt.getTime() - a.bookedAt.getTime() || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+      );
+  }
+
   /** Test helper: everything currently stored. */
   all(): Booking[] {
     return [...this.bookings.values()];

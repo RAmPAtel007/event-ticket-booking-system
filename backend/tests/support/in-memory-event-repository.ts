@@ -50,6 +50,10 @@ export class InMemoryEventRepository implements EventRepository {
     return this.events.get(id);
   }
 
+  async findByIds(ids: readonly string[]): Promise<Event[]> {
+    return ids.flatMap((id) => this.events.get(id) ?? []);
+  }
+
   async updateDetails(event: Event): Promise<Event | undefined> {
     const stored = this.events.get(event.id);
     if (!stored) return undefined;

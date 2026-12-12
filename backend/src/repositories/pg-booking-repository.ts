@@ -54,6 +54,16 @@ export class PgBookingRepository implements BookingRepository {
     );
   }
 
+  async findByUser(userId: string): Promise<Booking[]> {
+    if (!isUuid(userId)) return [];
+    // Served by the (user_id, booked_at DESC) index.
+    const result = await this.db.query<BookingRow>(
+      `SELECT ${COLUMNS} FROM bookings WHERE user_id = $1 ORDER BY booked_at DESC, id DESC`,
+      [userId],
+    );
+    return result.rows.map(toBooking);
+  }
+
   async findById(id: string): Promise<Booking | undefined> {
     if (!isUuid(id)) return undefined;
     const result = await this.db.query<BookingRow>(

@@ -6,6 +6,7 @@ import type { Logger } from './infrastructure/logger';
 import { createErrorHandler } from './middleware/error-handler';
 import { notFoundHandler } from './middleware/not-found-handler';
 import { createAuthRouter } from './routes/auth.routes';
+import { createBookingRouter } from './routes/booking.routes';
 import { createEventRouter } from './routes/event.routes';
 import { createHealthRouter } from './routes/health.routes';
 import type { AuthService } from './services/auth.service';
@@ -48,6 +49,8 @@ export function createApp({
       authenticate,
     }),
   );
+
+  app.use('/api/bookings', createBookingRouter({ bookingController, authenticate }));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler({ logger }));

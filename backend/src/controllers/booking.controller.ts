@@ -2,7 +2,7 @@ import type { Request, RequestHandler } from 'express';
 import { UnauthorizedError } from '../domain/errors';
 import type { AuthenticatedUser } from '../domain/value-objects/user-role';
 import type { BookingService } from '../services/booking.service';
-import { toBookingResponse } from './booking.presenter';
+import { toBookingResponse, toMyBookingResponse } from './booking.presenter';
 import { bookTicketsSchema } from './schemas/booking.schemas';
 
 /** The signed-in user. Routes using this controller always run authenticate first. */
@@ -24,5 +24,10 @@ export class BookingController {
       .status(201)
       .location(`/api/bookings/${booking.id}`)
       .json({ booking: toBookingResponse(booking) });
+  };
+
+  listMine: RequestHandler = async (req, res) => {
+    const mine = await this.bookingService.listMyBookings(currentUser(req));
+    res.json({ bookings: mine.map(toMyBookingResponse) });
   };
 }

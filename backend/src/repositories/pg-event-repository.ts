@@ -79,6 +79,17 @@ export class PgEventRepository implements EventRepository {
     return this.findOne(`SELECT ${COLUMNS} FROM events WHERE id = $1`, [id]);
   }
 
+  async findByIds(ids: readonly string[]): Promise<Event[]> {
+    const validIds = ids.filter(isUuid);
+    if (validIds.length === 0) return [];
+    // One query for the whole list, passed as a single array parameter.
+    const result = await this.db.query<EventRow>(
+      `SELECT ${COLUMNS} FROM events WHERE id = ANY($1::uuid[])`,
+      [validIds],
+    );
+    return result.rows.map(toEvent);
+  }
+
   async updateDetails(event: Event): Promise<Event | undefined> {
     if (!isUuid(event.id)) return undefined;
     return this.guardCodeConflict(event, () =>

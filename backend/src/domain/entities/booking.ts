@@ -1,4 +1,5 @@
 import { ConflictError, ValidationError } from '../errors';
+import type { Event } from './event';
 
 export const BOOKING_STATUSES = ['confirmed', 'cancelled'] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
@@ -176,4 +177,9 @@ export class Booking {
     }
     return Booking.create({ ...this.state, status: 'cancelled', cancelledAt: now });
   }
+}
+
+/** A booking can be cancelled while it is confirmed and its event has not started. */
+export function isCancellable(booking: Booking, event: Event, now: Date): boolean {
+  return !booking.isCancelled() && !event.hasStarted(now);
 }
