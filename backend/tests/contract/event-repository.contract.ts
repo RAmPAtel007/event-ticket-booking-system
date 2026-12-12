@@ -188,6 +188,23 @@ export function eventRepositoryContract(makeEmptyRepository: EventRepositoryFact
     });
   });
 
+  describe('findByIds', () => {
+    it('returns the events with the given ids, ignoring unknown and malformed ones', async () => {
+      const rock = newEvent({ code: 'ROCK-1' });
+      const jazz = newEvent({ code: 'JAZZ-1' });
+      const unasked = newEvent({ code: 'OTHER-1' });
+      for (const event of [rock, jazz, unasked]) await repository.create(event);
+
+      const found = await repository.findByIds([jazz.id, rock.id, randomUUID(), 'not-a-uuid']);
+
+      expect(found.map((event) => event.id).sort()).toEqual([jazz.id, rock.id].sort());
+    });
+
+    it('returns an empty list when asked for no ids', async () => {
+      expect(await repository.findByIds([])).toEqual([]);
+    });
+  });
+
   describe('remove', () => {
     it('removes the event and reports true', async () => {
       const event = newEvent();

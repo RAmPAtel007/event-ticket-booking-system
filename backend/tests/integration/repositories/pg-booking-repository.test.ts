@@ -21,7 +21,13 @@ describeWithDatabase('PgBookingRepository', () => {
   bookingRepositoryContract(async () => {
     await deleteAllRows(pool);
     const user = await seedUser(pool);
+    const otherUser = await seedUser(pool);
     const event = await seedEvent(pool);
-    return { repository: new PgBookingRepository(pool), userId: user.id, eventId: event.id };
+    return {
+      repository: new PgBookingRepository(pool),
+      userId: user.id,
+      otherUserId: otherUser.id,
+      eventId: event.id,
+    };
   });
 });

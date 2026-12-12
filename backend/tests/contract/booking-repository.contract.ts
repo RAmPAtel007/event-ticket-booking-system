@@ -5,10 +5,13 @@ import type { BookingRepository } from '../../src/domain/repositories/booking-re
 import { validBookingProps } from '../support/booking-fixtures';
 import { NOW, ONE_DAY_MS } from '../support/event-fixtures';
 
+const HOUR_MS = 60 * 60 * 1000;
+
 /** An empty repository, plus a user and an event that bookings may refer to. */
 export interface BookingRepositoryFixture {
   repository: BookingRepository;
   userId: string;
+  otherUserId: string;
   eventId: string;
 }
 
@@ -73,6 +76,32 @@ export function bookingRepositoryContract(makeFixture: BookingRepositoryFactory)
 
     it('returns undefined for an id that is not a UUID', async () => {
       expect(await fixture.repository.findById('not-a-uuid')).toBeUndefined();
+    });
+  });
+
+  describe('findByUser', () => {
+    it("returns only that user's bookings, newest first, cancelled ones included", async () => {
+      const oldest = newBooking({ bookedAt: NOW });
+      const newest = newBooking({ bookedAt: new Date(NOW.getTime() + 2 * HOUR_MS) });
+      const cancelled = newBooking({ bookedAt: new Date(NOW.getTime() + HOUR_MS) }).cancel(
+        new Date(NOW.getTime() + 3 * HOUR_MS),
+      );
+      const someoneElses = newBooking({ userId: fixture.otherUserId });
+      for (const booking of [oldest, someoneElses, newest, cancelled]) {
+        await fixture.repository.create(booking);
+      }
+
+      const found = await fixture.repository.findByUser(fixture.userId);
+
+      expect(found.map((booking) => booking.id)).toEqual([newest.id, cancelled.id, oldest.id]);
+    });
+
+    it('returns an empty list for a user without bookings', async () => {
+      expect(await fixture.repository.findByUser(fixture.otherUserId)).toEqual([]);
+    });
+
+    it('returns an empty list for an id that is not a UUID', async () => {
+      expect(await fixture.repository.findByUser('not-a-uuid')).toEqual([]);
     });
   });
 }
