@@ -1,1 +1,50 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/inclusive-sans';
+
+/*
+ * Design tokens, inspired by incubyte.co: deep green and lime on white and mint,
+ * a serif (Fraunces) for headings and Inclusive Sans for text, pill-shaped buttons.
+ * Every colour pair used for text meets WCAG AA contrast.
+ */
+@theme {
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'Inclusive Sans Variable', system-ui, sans-serif;
+
+  --color-brand: #014d43;
+  --color-brand-hover: #013a33;
+  --color-lime: #d3fe73;
+  --color-mint: #ebfff6;
+  --color-sand: #f6f5f2;
+  --color-ink: #0a0a0d;
+  --color-muted: #545a61;
+  --color-line: #dcdfe3;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fdecea;
+  --color-success: #0b6b3a;
+  --color-success-soft: #e8f7ee;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: #ffffff;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--color-brand);
+    letter-spacing: -0.01em;
+  }
+
+  /* A visible focus ring for keyboard users on every interactive element. */
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}

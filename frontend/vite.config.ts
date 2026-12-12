@@ -5,7 +5,12 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // In development the SPA and the API share one origin through this proxy, so the
+    // browser needs no CORS exception. Production serves both from one origin too.
+    proxy: { '/api': 'http://localhost:4000' },
+  },
   test: {
     environment: 'jsdom',
     globals: true,
