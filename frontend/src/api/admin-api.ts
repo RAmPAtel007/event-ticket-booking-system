@@ -53,7 +53,7 @@ export function createAdminApi(http: HttpClient): AdminApi {
       return event;
     },
     async deleteEvent(eventId) {
-      await http.request<void>({ method: 'DELETE', path: eventPath(eventId) });
+      await http.request<undefined>({ method: 'DELETE', path: eventPath(eventId) });
     },
   };
 }
