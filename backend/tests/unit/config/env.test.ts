@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from '../../../src/config/env';
 
@@ -30,6 +33,8 @@ describe('loadConfig', () => {
         ssl: false,
       },
       jwt: { secret: SECRET, expiresIn: '1h' },
+      trustProxy: 0,
+      frontendDir: undefined,
     });
   });
 
@@ -49,6 +54,8 @@ describe('loadConfig', () => {
       port: 8080,
       database: { url: 'postgresql://app:pw@db.example.com/event_booking', poolMax: 20, ssl: true },
       jwt: { secret: SECRET, expiresIn: '15m' },
+      trustProxy: 0,
+      frontendDir: undefined,
     });
   });
 
@@ -104,5 +111,41 @@ describe('loadConfig', () => {
       JWT_SECRET: placeholder,
     });
     expect(error.message).toContain('JWT_SECRET:');
+  });
+
+  describe('deployment settings', () => {
+    it('trusts as many proxies as TRUST_PROXY says, so client IPs are right behind a host', () => {
+      expect(loadConfig({ ...MINIMAL_ENV, TRUST_PROXY: '1' }).trustProxy).toBe(1);
+    });
+
+    it.each(['yes', '-1', '1.5', '11'])('rejects TRUST_PROXY=%s', (value) => {
+      expect(configErrorFor({ ...MINIMAL_ENV, TRUST_PROXY: value }).message).toContain(
+        'TRUST_PROXY:',
+      );
+    });
+
+    it('resolves FRONTEND_DIST to a full path when it holds a built app', () => {
+      const dir = mkdtempSync(path.join(tmpdir(), 'dist-'));
+      writeFileSync(path.join(dir, 'index.html'), '<!doctype html>');
+      try {
+        expect(loadConfig({ ...MINIMAL_ENV, FRONTEND_DIST: dir }).frontendDir).toBe(
+          path.resolve(dir),
+        );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('refuses a FRONTEND_DIST without index.html, instead of serving broken pages', () => {
+      const dir = mkdtempSync(path.join(tmpdir(), 'dist-'));
+      mkdirSync(path.join(dir, 'assets'));
+      try {
+        expect(configErrorFor({ ...MINIMAL_ENV, FRONTEND_DIST: dir }).message).toContain(
+          'FRONTEND_DIST: must be a built frontend folder containing index.html',
+        );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
   });
 });

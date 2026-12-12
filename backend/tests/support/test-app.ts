@@ -42,6 +42,8 @@ export interface TestAppOptions {
   frontendDir?: string;
   /** Sign-in rate limit; omitted, tests get a limit high enough never to interfere. */
   authRateLimit?: { windowMs: number; limit: number };
+  /** Proxies in front of the app; 0 means requests come straight from clients. */
+  trustProxy?: number;
 }
 
 /** The real app, wired with in-memory persistence and a fixed clock. */
@@ -49,6 +51,7 @@ export function createTestApp({
   checkDatabase = async () => {},
   frontendDir,
   authRateLimit = { windowMs: 60_000, limit: 10_000 },
+  trustProxy = 0,
 }: TestAppOptions = {}) {
   const eventRepository = new InMemoryEventRepository();
   const clock = new FixedClock(NOW);
@@ -75,6 +78,7 @@ export function createTestApp({
     logger,
     frontendDir,
     authRateLimit,
+    trustProxy,
   });
   return { app, eventRepository, userRepository, bookingRepository, clock, logger };
 }
