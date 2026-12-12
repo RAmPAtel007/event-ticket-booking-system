@@ -28,6 +28,17 @@ describe('DELETE /api/events/:id', () => {
     expect(listing.body.events).toEqual([]);
   });
 
+  it('responds 409 EVENT_HAS_BOOKINGS for an event someone has booked, keeping it', async () => {
+    await request(app).post('/api/events/rock/book').set(asUser).send({ tickets: 1 });
+
+    const response = await request(app).delete('/api/events/rock').set(asAdmin);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('EVENT_HAS_BOOKINGS');
+    const listing = await request(app).get('/api/events').set(asUser);
+    expect(listing.body.events).toHaveLength(1);
+  });
+
   it('responds 404 for an unknown event', async () => {
     const response = await request(app).delete('/api/events/missing').set(asAdmin);
 
