@@ -31,7 +31,15 @@ function matches(event: Event, criteria: EventSearchCriteria): boolean {
 
 /** Test double for EventRepository: same behaviour, stored in memory. */
 export class InMemoryEventRepository implements EventRepository {
-  private readonly events = new Map<string, Event>();
+  private events = new Map<string, Event>();
+
+  /** Lets InMemoryUnitOfWork undo a failed transaction. */
+  snapshot(): () => void {
+    const saved = new Map(this.events);
+    return () => {
+      this.events = saved;
+    };
+  }
 
   async create(event: Event): Promise<void> {
     await this.assertCodeFree(event);

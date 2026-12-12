@@ -148,6 +148,46 @@ export function eventRepositoryContract(makeEmptyRepository: EventRepositoryFact
     });
   });
 
+  describe('reserveSeats', () => {
+    it('takes the seats and returns the event as now stored', async () => {
+      const event = newEvent({ seatsAvailable: 10 });
+      await repository.create(event);
+
+      const reserved = await repository.reserveSeats(event.id, 4, NOW);
+
+      expect(reserved?.seatsAvailable).toBe(6);
+      expect((await repository.findById(event.id))?.seatsAvailable).toBe(6);
+    });
+
+    it('can take every remaining seat', async () => {
+      const event = newEvent({ seatsAvailable: 3 });
+      await repository.create(event);
+
+      expect((await repository.reserveSeats(event.id, 3, NOW))?.seatsAvailable).toBe(0);
+    });
+
+    it.each([
+      ['more seats than are left', { seatsAvailable: 3 }, 4],
+      ['any seat of a sold-out event', { seatsAvailable: 0 }, 1],
+      ['seats for an event starting right now', { startsAt: NOW }, 1],
+      ['seats for a past event', { startsAt: daysFromNow(-1) }, 1],
+    ])('refuses %s, changing nothing', async (_label, overrides, tickets) => {
+      const event = newEvent(overrides);
+      await repository.create(event);
+
+      expect(await repository.reserveSeats(event.id, tickets, NOW)).toBeUndefined();
+      expect((await repository.findById(event.id))?.seatsAvailable).toBe(event.seatsAvailable);
+    });
+
+    it('returns undefined for an unknown id', async () => {
+      expect(await repository.reserveSeats(randomUUID(), 1, NOW)).toBeUndefined();
+    });
+
+    it('returns undefined for an id that is not a UUID', async () => {
+      expect(await repository.reserveSeats('not-a-uuid', 1, NOW)).toBeUndefined();
+    });
+  });
+
   describe('remove', () => {
     it('removes the event and reports true', async () => {
       const event = newEvent();
