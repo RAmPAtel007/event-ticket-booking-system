@@ -120,13 +120,11 @@ describe('createHttpClient', () => {
 
   it('reports an expired session when a request with a token gets 401', async () => {
     const onUnauthorized = vi.fn();
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        jsonResponse(401, {
-          error: { code: 'TOKEN_EXPIRED', message: 'Your session has expired.' },
-        }),
-      );
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      jsonResponse(401, {
+        error: { code: 'TOKEN_EXPIRED', message: 'Your session has expired.' },
+      }),
+    );
 
     await caught(
       clientWith(fetchMock, { getToken: () => 'old.token.here', onUnauthorized }).request({
