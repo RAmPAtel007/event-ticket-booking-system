@@ -9,7 +9,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 /** Frame for every signed-in page: header with navigation and the account, then the page. */
 export function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
 
   return (
     <div className="min-h-screen bg-white">
@@ -29,6 +29,11 @@ export function AppLayout() {
             <NavLink to="/bookings" className={navLinkClass}>
               My bookings
             </NavLink>
+            {isAdmin && (
+              <NavLink to="/admin/events" className={navLinkClass}>
+                Manage events
+              </NavLink>
+            )}
           </nav>
           <div className="ml-auto flex items-center gap-3">
             <span className="text-sm text-muted">{user?.name}</span>
