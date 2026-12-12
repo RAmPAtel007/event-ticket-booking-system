@@ -1,12 +1,12 @@
-import type { Express, RequestHandler } from 'express';
+import type { Express } from 'express';
 import type { Pool } from 'pg';
 import { createApp } from './app';
 import type { AppConfig } from './config/env';
 import { createPool, pingDatabase } from './db/pool';
-import { UnauthorizedError } from './domain/errors';
 import type { Logger } from './infrastructure/logger';
 import { JwtTokenService } from './infrastructure/security/jwt-token-service';
 import { ScryptPasswordHasher } from './infrastructure/security/scrypt-password-hasher';
+import { createAuthenticate } from './middleware/authenticate';
 import { PgEventRepository } from './repositories/pg-event-repository';
 import { PgUserRepository } from './repositories/pg-user-repository';
 import { AuthService } from './services/auth.service';
@@ -20,14 +20,6 @@ export interface Container {
 
 const systemClock = { now: () => new Date() };
 
-/**
- * Sign-in does not exist yet, so every protected route answers 401.
- * The auth module replaces this with JWT verification.
- */
-const rejectUntilSignInExists: RequestHandler = () => {
-  throw new UnauthorizedError('AUTHENTICATION_REQUIRED', 'Please sign in to continue.');
-};
-
 /** Composition root: the one place that creates real infrastructure and wires it together. */
 export function createContainer(config: AppConfig, logger: Logger): Container {
   const pool = createPool(config.database);
@@ -36,16 +28,17 @@ export function createContainer(config: AppConfig, logger: Logger): Container {
     clock: systemClock,
   });
 
+  const tokenService = new JwtTokenService(config.jwt);
   const authService = new AuthService({
     userRepository: new PgUserRepository(pool),
     passwordHasher: new ScryptPasswordHasher(),
-    tokenService: new JwtTokenService(config.jwt),
+    tokenService,
   });
 
   const app = createApp({
     eventService,
     authService,
-    authenticate: rejectUntilSignInExists,
+    authenticate: createAuthenticate(tokenService),
     checkDatabase: () => pingDatabase(pool),
     logger,
   });
