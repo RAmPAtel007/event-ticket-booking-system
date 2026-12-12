@@ -55,9 +55,8 @@ describe('EventsPage: booking', () => {
 
   it('books the tickets, confirms with the total and refreshes the seat counts', async () => {
     const { book, listUpcoming } = renderWith([eventFixture()]);
-    listUpcoming
-      .mockResolvedValueOnce([eventFixture()])
-      .mockResolvedValueOnce([eventFixture({ seatsAvailable: 198 })]);
+    // The first load already ran on render; this answers the refresh that follows.
+    listUpcoming.mockResolvedValueOnce([eventFixture({ seatsAvailable: 198 })]);
     const card = await rockCard();
 
     const user = await setTickets(card, '2');
@@ -101,9 +100,8 @@ describe('EventsPage: booking', () => {
       }),
     );
     const { listUpcoming } = renderWith([eventFixture()], book);
-    listUpcoming
-      .mockResolvedValueOnce([eventFixture()])
-      .mockResolvedValueOnce([eventFixture({ seatsAvailable: 1 })]);
+    // The first load already ran on render; this answers the refresh that follows.
+    listUpcoming.mockResolvedValueOnce([eventFixture({ seatsAvailable: 1 })]);
     const card = await rockCard();
 
     const user = await setTickets(card, '2');
