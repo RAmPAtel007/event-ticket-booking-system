@@ -79,6 +79,43 @@ export function bookingRepositoryContract(makeFixture: BookingRepositoryFactory)
     });
   });
 
+  describe('markCancelled', () => {
+    const CANCELLED_AT = new Date(NOW.getTime() + HOUR_MS);
+
+    it('cancels a confirmed booking and returns it as now stored', async () => {
+      const booking = newBooking();
+      await fixture.repository.create(booking);
+
+      const cancelled = await fixture.repository.markCancelled(booking.id, CANCELLED_AT);
+
+      expect(cancelled?.status).toBe('cancelled');
+      expect(cancelled?.cancelledAt).toEqual(CANCELLED_AT);
+      expect(view(await fixture.repository.findById(booking.id))).toEqual(view(cancelled));
+    });
+
+    it('changes nothing and returns undefined for a booking already cancelled', async () => {
+      const booking = newBooking();
+      await fixture.repository.create(booking);
+      await fixture.repository.markCancelled(booking.id, CANCELLED_AT);
+
+      const again = await fixture.repository.markCancelled(
+        booking.id,
+        new Date(CANCELLED_AT.getTime() + HOUR_MS),
+      );
+
+      expect(again).toBeUndefined();
+      expect((await fixture.repository.findById(booking.id))?.cancelledAt).toEqual(CANCELLED_AT);
+    });
+
+    it('returns undefined for an unknown id', async () => {
+      expect(await fixture.repository.markCancelled(randomUUID(), CANCELLED_AT)).toBeUndefined();
+    });
+
+    it('returns undefined for an id that is not a UUID', async () => {
+      expect(await fixture.repository.markCancelled('not-a-uuid', CANCELLED_AT)).toBeUndefined();
+    });
+  });
+
   describe('findByUser', () => {
     it("returns only that user's bookings, newest first, cancelled ones included", async () => {
       const oldest = newBooking({ bookedAt: NOW });
