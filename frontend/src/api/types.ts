@@ -14,3 +14,50 @@ export interface Session {
   user: User;
   token: string;
 }
+
+export const EVENT_CATEGORIES = [
+  'concert',
+  'conference',
+  'sports',
+  'theatre',
+  'comedy',
+  'other',
+] as const;
+export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+
+/** Money is always whole cents (paise), as the API sends it: no floating-point rounding. */
+export interface EventSummary {
+  id: string;
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  /** ISO 8601 instant. */
+  startsAt: string;
+  priceCents: number;
+  seatsAvailable: number;
+}
+
+/** Every filter is optional; ranges include both ends. */
+export interface EventFilters {
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  startsFrom?: string;
+  startsTo?: string;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+}
+
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+export interface Booking {
+  id: string;
+  eventId: string;
+  tickets: number;
+  unitPriceCents: number;
+  totalPriceCents: number;
+  status: BookingStatus;
+  bookedAt: string;
+  cancelledAt: string | null;
+}

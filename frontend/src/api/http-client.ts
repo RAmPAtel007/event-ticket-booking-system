@@ -23,6 +23,8 @@ export interface RequestOptions {
   path: string;
   body?: unknown;
   query?: Record<string, QueryValue>;
+  /** Cancels the request, e.g. when a newer search replaces it. */
+  signal?: AbortSignal;
 }
 
 export interface HttpClient {
@@ -77,7 +79,7 @@ export function createHttpClient({
   onUnauthorized,
 }: HttpClientOptions): HttpClient {
   return {
-    async request<T>({ method, path, body, query }: RequestOptions): Promise<T> {
+    async request<T>({ method, path, body, query, signal }: RequestOptions): Promise<T> {
       const token = getToken();
       const headers = new Headers({ Accept: 'application/json' });
       if (body !== undefined) headers.set('Content-Type', 'application/json');
@@ -89,8 +91,11 @@ export function createHttpClient({
           method,
           headers,
           body: body === undefined ? undefined : JSON.stringify(body),
+          signal,
         });
-      } catch {
+      } catch (error) {
+        // A cancelled request is not a failure: let the caller recognise and ignore it.
+        if (error instanceof DOMException && error.name === 'AbortError') throw error;
         throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE);
       }
 
