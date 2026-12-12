@@ -17,7 +17,7 @@ export function EventCard({ event, actions }: { event: EventSummary; actions?: R
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col rounded-3xl border border-line bg-white p-6 transition-shadow hover:shadow-lg hover:shadow-brand/5"
+      className="flex w-full flex-col rounded-3xl border border-line bg-white p-6 transition-shadow hover:shadow-lg hover:shadow-brand/5"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="rounded-full bg-mint px-3 py-1 text-xs font-medium text-brand">
@@ -34,6 +34,8 @@ export function EventCard({ event, actions }: { event: EventSummary; actions?: R
         <time dateTime={event.startsAt}>{formatEventDate(event.startsAt)}</time>
       </p>
 
+      {/* Pushes price and booking to the bottom, so they line up across a row of cards. */}
+      <div className="flex-1" />
       <div className="mt-6 flex items-end justify-between gap-3 border-t border-line pt-4">
         <p className="font-display text-2xl font-semibold text-ink">
           {formatPrice(event.priceCents)}

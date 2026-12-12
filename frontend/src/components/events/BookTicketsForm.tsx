@@ -28,9 +28,15 @@ function checkTickets(text: string, seatsAvailable: number): { tickets?: number;
   return { tickets };
 }
 
+function confirmationFor(booking: Booking, event: EventSummary): string {
+  const tickets = `${booking.tickets} ${booking.tickets === 1 ? 'ticket' : 'tickets'}`;
+  return `Booked ${tickets} for ${event.name}. Total ${formatPrice(booking.totalPriceCents)}.`;
+}
+
 interface BookTicketsFormProps {
   event: EventSummary;
-  onBooked(booking: Booking, event: EventSummary): void;
+  /** Seats changed: the page reloads the events. */
+  onBooked(booking: Booking): void;
   /** The server says the event changed (seats taken, started, removed): reload it. */
   onEventChanged(): void;
 }
@@ -40,22 +46,26 @@ export function BookTicketsForm({ event, onBooked, onEventChanged }: BookTickets
   const [quantity, setQuantity] = useState('1');
   const [fieldError, setFieldError] = useState<string>();
   const [serverError, setServerError] = useState<string>();
+  const [confirmation, setConfirmation] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const now = useNow();
 
-  if (event.seatsAvailable === 0) {
-    return (
-      <Button disabled className="w-full">
-        Sold out
-      </Button>
-    );
-  }
   // `now` ticks while the page is open, so booking closes by itself when the event starts.
-  if (new Date(event.startsAt).getTime() <= now) {
+  const closedReason =
+    event.seatsAvailable === 0
+      ? 'Sold out'
+      : new Date(event.startsAt).getTime() <= now
+        ? 'Booking closed'
+        : undefined;
+  if (closedReason) {
     return (
-      <Button disabled className="w-full">
-        Booking closed
-      </Button>
+      <div className="flex flex-col gap-3">
+        {/* Still shown if this user's own booking just took the last seats. */}
+        {confirmation && <Alert tone="success">{confirmation}</Alert>}
+        <Button disabled className="w-full">
+          {closedReason}
+        </Button>
+      </div>
     );
   }
 
@@ -66,13 +76,15 @@ export function BookTicketsForm({ event, onBooked, onEventChanged }: BookTickets
     const { tickets, error } = checkTickets(quantity, event.seatsAvailable);
     setFieldError(error);
     setServerError(undefined);
+    setConfirmation(undefined);
     if (tickets === undefined) return;
 
     setIsSubmitting(true);
     try {
       const booking = await eventsApi.book(event.id, tickets);
       setQuantity('1');
-      onBooked(booking, event);
+      setConfirmation(confirmationFor(booking, event));
+      onBooked(booking);
     } catch (failure) {
       setServerError(errorMessage(failure));
       if (failure instanceof ApiError && STALE_EVENT_CODES.has(failure.code)) onEventChanged();
@@ -84,27 +96,26 @@ export function BookTicketsForm({ event, onBooked, onEventChanged }: BookTickets
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-3">
       {serverError && <Alert>{serverError}</Alert>}
-      <div className="flex items-end gap-3">
-        <TextField
-          label="Tickets"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={event.seatsAvailable}
-          value={quantity}
-          onChange={(change) => {
-            setQuantity(change.target.value);
-            setFieldError(undefined);
-          }}
-          error={fieldError}
-          className="w-24"
-        />
-        <p className="mb-3 text-sm text-muted" aria-live="polite">
-          {preview.tickets !== undefined
+      {confirmation && <Alert tone="success">{confirmation}</Alert>}
+      <TextField
+        label="Tickets"
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={event.seatsAvailable}
+        value={quantity}
+        onChange={(change) => {
+          setQuantity(change.target.value);
+          setFieldError(undefined);
+        }}
+        error={fieldError}
+        // The running total sits under the field, where the error would also appear.
+        hint={
+          preview.tickets !== undefined && !fieldError
             ? `Total ${formatPrice(preview.tickets * event.priceCents)}`
-            : ''}
-        </p>
-      </div>
+            : undefined
+        }
+      />
       <Button type="submit" isLoading={isSubmitting} loadingText="Booking…" className="w-full">
         Book
       </Button>

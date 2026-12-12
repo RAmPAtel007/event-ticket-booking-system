@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import type { Booking, EventSummary } from '../api/types';
 import { BookTicketsForm } from '../components/events/BookTicketsForm';
 import { EventCard } from '../components/events/EventCard';
 import { EventSearchForm } from '../components/events/EventSearchForm';
@@ -14,7 +13,6 @@ import {
   toEventFilters,
   validateFilterForm,
 } from '../lib/event-filters';
-import { formatPrice } from '../lib/format';
 
 function matchSummary(count: number): string {
   if (count === 0) return 'No events match your search.';
@@ -34,16 +32,6 @@ export function EventsPage() {
   );
   const isSearching = filters !== undefined;
   const { events, isLoading, error, reload } = useEvents(filters);
-  const [confirmation, setConfirmation] = useState<string>();
-
-  function handleBooked(booking: Booking, event: EventSummary) {
-    const tickets = `${booking.tickets} ${booking.tickets === 1 ? 'ticket' : 'tickets'}`;
-    setConfirmation(
-      `Booked ${tickets} for ${event.name}. Total ${formatPrice(booking.totalPriceCents)}.`,
-    );
-    reload(); // Seat counts changed.
-  }
-
   const search = (next: FilterForm) => setSearchParams(paramsFromFilterForm(next));
   const clear = () => setSearchParams(new URLSearchParams());
 
@@ -51,12 +39,6 @@ export function EventsPage() {
     <section>
       <h1 className="text-4xl">Upcoming events</h1>
       <p className="mt-2 text-muted">Find an event and book your seats.</p>
-
-      {confirmation && (
-        <div className="mt-6">
-          <Alert tone="success">{confirmation}</Alert>
-        </div>
-      )}
 
       <div className="mt-8">
         <EventSearchForm
@@ -97,11 +79,7 @@ export function EventsPage() {
                     <EventCard
                       event={event}
                       actions={
-                        <BookTicketsForm
-                          event={event}
-                          onBooked={handleBooked}
-                          onEventChanged={reload}
-                        />
+                        <BookTicketsForm event={event} onBooked={reload} onEventChanged={reload} />
                       }
                     />
                   </li>
