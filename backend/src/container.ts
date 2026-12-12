@@ -16,6 +16,8 @@ export interface Container {
   app: Express;
   /** Exposed so the server can run migrations and close connections on shutdown. */
   pool: Pool;
+  /** Exposed for command-line tasks such as creating the first admin. */
+  authService: AuthService;
 }
 
 const systemClock = { now: () => new Date() };
@@ -42,5 +44,5 @@ export function createContainer(config: AppConfig, logger: Logger): Container {
     checkDatabase: () => pingDatabase(pool),
     logger,
   });
-  return { app, pool };
+  return { app, pool, authService };
 }

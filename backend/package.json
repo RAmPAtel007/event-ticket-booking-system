@@ -10,6 +10,8 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.build.json && node scripts/copy-migrations.mjs",
     "start": "node dist/server.js",
+    "create-admin": "tsx src/cli/create-admin.ts",
+    "create-admin:prod": "node dist/cli/create-admin.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
