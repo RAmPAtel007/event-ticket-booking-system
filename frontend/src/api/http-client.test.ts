@@ -69,6 +69,22 @@ describe('createHttpClient', () => {
     );
   });
 
+  it('passes an abort signal through, so a stale request can be cancelled', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(200, {}));
+    const controller = new AbortController();
+
+    await clientWith(fetchMock).request({ method: 'GET', path: '/x', signal: controller.signal });
+
+    expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(controller.signal);
+  });
+
+  it('rethrows a cancellation as-is rather than calling it a network error', async () => {
+    const abort = new DOMException('The operation was aborted.', 'AbortError');
+    const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(abort);
+
+    await expect(clientWith(fetchMock).request({ method: 'GET', path: '/x' })).rejects.toBe(abort);
+  });
+
   it('returns undefined for 204 No Content', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
 
