@@ -11,8 +11,26 @@ export class ConfigError extends Error {
   }
 }
 
+/**
+ * Validates environment variables against a schema. On failure, one ConfigError lists every
+ * problem by variable name; values are never included, as they may be secrets.
+ */
+export function parseEnvironment<T extends z.ZodType>(
+  schema: T,
+  env: Record<string, string | undefined>,
+): z.output<T> {
+  const result = schema.safeParse(env);
+  if (!result.success) {
+    const problems = result.error.issues.map(
+      (issue) => `  - ${issue.path.join('.')}: ${issue.message}`,
+    );
+    throw new ConfigError(`Invalid environment configuration:\n${problems.join('\n')}`);
+  }
+  return result.data;
+}
+
 /** "is required" for a missing variable; otherwise Zod's own message. */
-const requiredMessage = {
+export const requiredMessage = {
   error: (issue: { input: unknown }) => (issue.input === undefined ? 'is required' : undefined),
 };
 
@@ -62,15 +80,7 @@ export interface AppConfig {
  * instead of failing on the first request. Error messages name variables, never their values.
  */
 export function loadConfig(env: Record<string, string | undefined>): AppConfig {
-  const result = envSchema.safeParse(env);
-  if (!result.success) {
-    const problems = result.error.issues.map(
-      (issue) => `  - ${issue.path.join('.')}: ${issue.message}`,
-    );
-    throw new ConfigError(`Invalid environment configuration:\n${problems.join('\n')}`);
-  }
-
-  const parsed = result.data;
+  const parsed = parseEnvironment(envSchema, env);
   return {
     nodeEnv: parsed.NODE_ENV,
     port: parsed.PORT,

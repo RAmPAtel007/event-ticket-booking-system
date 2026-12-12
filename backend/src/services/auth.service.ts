@@ -5,6 +5,7 @@ import type { TokenService } from '../domain/ports/token-service';
 import type { UserRepository } from '../domain/repositories/user-repository';
 import { Email } from '../domain/value-objects/email';
 import { assertAcceptablePassword } from '../domain/value-objects/password-policy';
+import type { UserRole } from '../domain/value-objects/user-role';
 
 export interface RegisterInput {
   name: string;
@@ -65,20 +66,17 @@ export class AuthService {
   }
 
   /** Creates an ordinary user (never an admin) and signs them in. */
-  async register({ name, email, password }: RegisterInput): Promise<AuthResult> {
-    assertAcceptablePassword(password);
-    const address = Email.create(email);
-    if (await this.userRepository.findByEmail(address)) throw emailTaken();
-
-    const user = User.create({
-      id: this.generateId(),
-      name,
-      email: address.value,
-      passwordHash: await this.passwordHasher.hash(password),
-      role: 'user',
-    });
-    await this.userRepository.create(user);
+  async register(input: RegisterInput): Promise<AuthResult> {
+    const user = await this.createAccount(input, 'user');
     return this.signIn(user);
+  }
+
+  /**
+   * Creates an administrator. Only reachable from the command line (never over HTTP),
+   * and never takes over an existing account.
+   */
+  createAdmin(input: RegisterInput): Promise<User> {
+    return this.createAccount(input, 'admin');
   }
 
   /** One error for every failure, so the response never reveals which accounts exist. */
@@ -90,6 +88,26 @@ export class AuthService {
     const passwordMatches = await this.passwordHasher.verify(password, hash);
     if (!user || !passwordMatches) throw invalidCredentials();
     return this.signIn(user);
+  }
+
+  /** Shared by sign-up and admin creation, so both follow exactly the same rules. */
+  private async createAccount(
+    { name, email, password }: RegisterInput,
+    role: UserRole,
+  ): Promise<User> {
+    assertAcceptablePassword(password);
+    const address = Email.create(email);
+    if (await this.userRepository.findByEmail(address)) throw emailTaken();
+
+    const user = User.create({
+      id: this.generateId(),
+      name,
+      email: address.value,
+      passwordHash: await this.passwordHasher.hash(password),
+      role,
+    });
+    await this.userRepository.create(user);
+    return user;
   }
 
   private signIn(user: User): AuthResult {
