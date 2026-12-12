@@ -26,6 +26,11 @@ export class BookingController {
       .json({ booking: toBookingResponse(booking) });
   };
 
+  cancel: RequestHandler<{ id: string }> = async (req, res) => {
+    const booking = await this.bookingService.cancelBooking(currentUser(req), req.params.id);
+    res.json({ booking: toBookingResponse(booking) });
+  };
+
   listMine: RequestHandler = async (req, res) => {
     const mine = await this.bookingService.listMyBookings(currentUser(req));
     res.json({ bookings: mine.map(toMyBookingResponse) });

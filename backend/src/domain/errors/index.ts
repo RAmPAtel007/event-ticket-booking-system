@@ -8,4 +8,5 @@ export {
   ValidationError,
 } from './error-categories';
 export { eventAlreadyStarted, eventCodeTaken, eventNotFound } from './event-errors';
+export { bookingAlreadyCancelled, bookingNotFound } from './booking-errors';
 export { emailTaken } from './user-errors';

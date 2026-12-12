@@ -54,6 +54,20 @@ export class PgBookingRepository implements BookingRepository {
     );
   }
 
+  async markCancelled(id: string, cancelledAt: Date): Promise<Booking | undefined> {
+    if (!isUuid(id)) return undefined;
+    // "AND status = 'confirmed'" makes this a compare-and-set: of two racing cancellations,
+    // the second waits for the first's row lock, re-checks, and matches nothing.
+    const result = await this.db.query<BookingRow>(
+      `UPDATE bookings SET status = 'cancelled', cancelled_at = $2
+        WHERE id = $1 AND status = 'confirmed'
+    RETURNING ${COLUMNS}`,
+      [id, cancelledAt],
+    );
+    const row = result.rows[0];
+    return row && toBooking(row);
+  }
+
   async findByUser(userId: string): Promise<Booking[]> {
     if (!isUuid(userId)) return [];
     // Served by the (user_id, booked_at DESC) index.

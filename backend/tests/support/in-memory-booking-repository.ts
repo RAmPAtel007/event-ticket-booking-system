@@ -13,6 +13,14 @@ export class InMemoryBookingRepository implements BookingRepository {
     return this.bookings.get(id);
   }
 
+  async markCancelled(id: string, cancelledAt: Date): Promise<Booking | undefined> {
+    const stored = this.bookings.get(id);
+    if (!stored || stored.isCancelled()) return undefined;
+    const cancelled = stored.cancel(cancelledAt);
+    this.bookings.set(id, cancelled);
+    return cancelled;
+  }
+
   async findByUser(userId: string): Promise<Booking[]> {
     return this.all()
       .filter((booking) => booking.isOwnedBy(userId))

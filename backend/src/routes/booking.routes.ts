@@ -14,5 +14,6 @@ export function createBookingRouter({
   const router = Router();
   router.use(authenticate);
   router.get('/me', bookingController.listMine);
+  router.post('/:id/cancel', bookingController.cancel);
   return router;
 }

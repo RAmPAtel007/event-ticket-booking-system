@@ -1,4 +1,4 @@
-import { ConflictError, ValidationError } from '../errors';
+import { bookingAlreadyCancelled, ValidationError } from '../errors';
 import type { Event } from './event';
 
 export const BOOKING_STATUSES = ['confirmed', 'cancelled'] as const;
@@ -173,7 +173,7 @@ export class Booking {
 
   cancel(now: Date): Booking {
     if (this.isCancelled()) {
-      throw new ConflictError('BOOKING_ALREADY_CANCELLED', 'This booking is already cancelled.');
+      throw bookingAlreadyCancelled();
     }
     return Booking.create({ ...this.state, status: 'cancelled', cancelledAt: now });
   }
