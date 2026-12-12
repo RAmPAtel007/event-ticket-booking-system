@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
 import type { AuthApi } from '../api/auth-api';
+import type { BookingsApi } from '../api/bookings-api';
 import type { EventsApi } from '../api/events-api';
 import { AuthProvider } from '../auth/AuthProvider';
 import { createSessionStore, type SessionStore } from '../auth/session-store';
@@ -18,6 +19,7 @@ describe('AppRoutes', () => {
     search: vi.fn().mockResolvedValue([]),
     book: vi.fn(),
   };
+  const bookingsApi: BookingsApi = { listMine: vi.fn().mockResolvedValue([]), cancel: vi.fn() };
 
   beforeEach(() => {
     localStorage.clear();
@@ -31,7 +33,7 @@ describe('AppRoutes', () => {
   function renderAt(path: string) {
     return render(
       <AuthProvider authApi={authApi} sessionStore={sessionStore}>
-        <ApiProvider apis={{ eventsApi }}>
+        <ApiProvider apis={{ eventsApi, bookingsApi }}>
           <MemoryRouter initialEntries={[path]}>
             <AppRoutes />
           </MemoryRouter>
