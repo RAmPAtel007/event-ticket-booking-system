@@ -1,32 +1,173 @@
 # Event Ticket Booking System
 
-A full-stack event ticket booking application built test-first: a TypeScript/Express REST API backed by PostgreSQL, and a React + Tailwind single-page app.
+[![CI](https://github.com/RAmPAtel007/event-ticket-booking-system/actions/workflows/ci.yml/badge.svg)](https://github.com/RAmPAtel007/event-ticket-booking-system/actions/workflows/ci.yml)
 
-> Status: in progress. Sections marked _TODO_ are filled in as features land.
+A full-stack event ticket booking application, built test-first: a TypeScript/Express REST API
+on PostgreSQL, and a React + Tailwind single-page app. Users browse and search upcoming events,
+book seats and manage their bookings; admins create, edit and delete events and add seats.
 
-## Live demo
+**Live demo: <https://event-ticket-booking-af80.onrender.com>**
 
-_TODO_
+> Hosted on free plans. If nobody has visited for about 15 minutes, the first request takes
+> 30-60 seconds while the server wakes up; after that it is fast.
+
+**At a glance:** 680 automated tests (512 backend, 168 frontend), 95-99% line coverage, over
+120 commits following red-green-refactor, CI on every push, and concurrency tests proving seats can
+never be oversold.
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Business rules and where they are enforced](#business-rules-and-where-they-are-enforced)
+- [Security](#security)
+- [Getting started](#getting-started)
+- [Running the tests](#running-the-tests)
+- [API reference](#api-reference)
+- [How it was built](#how-it-was-built)
+- [Assumptions and design decisions](#assumptions-and-design-decisions)
+- [Deployment](#deployment)
+- [Test report](#test-report)
+- [My AI Usage](#my-ai-usage)
+
+## Features
+
+**Everyone**
+- Register and sign in (JWT). Sessions survive a reload, expire after an hour, and sign out
+  across all tabs at once.
+
+**Users**
+- Dashboard of upcoming events: category, date in your time zone, price in rupees, seats left.
+- Search and filter by name, venue, category, date range and price range. Filters live in the
+  URL, so a search can be bookmarked or shared.
+- Book tickets with a running total. Sold-out or already-started events cannot be booked.
+- My Bookings: every booking with its total and status; cancel (with confirmation) until the
+  event starts, and the seats go back on sale.
+
+**Admins**
+- Create, edit and delete events, and add seats, from an admin-only page.
+- Events that have bookings cannot be deleted: their bookings are a record of payments.
+
+## Screenshots
+
+| Sign in | Upcoming events |
+|---|---|
+| ![Sign in](docs/screenshots/01-sign-in.jpg) | ![Dashboard](docs/screenshots/02-events-dashboard.jpg) |
+
+| Event cards (sold out, few seats, free) | Booking confirmed on the card |
+|---|---|
+| ![Event cards](docs/screenshots/03-event-cards.jpg) | ![Booking confirmed](docs/screenshots/04-booking-confirmed.jpg) |
+
+| Search from the URL | My bookings |
+|---|---|
+| ![Search](docs/screenshots/05-search.jpg) | ![My bookings](docs/screenshots/06-my-bookings.jpg) |
+
+| Cancelling asks first | Admin: manage events |
+|---|---|
+| ![Cancel confirmation](docs/screenshots/07-cancel-confirmation.png) | ![Manage events](docs/screenshots/08-admin-events.jpg) |
+
+| Admin: new event | Mobile |
+|---|---|
+| ![New event](docs/screenshots/09-admin-new-event.jpg) | <img src="docs/screenshots/10-mobile.jpg" alt="Mobile view" width="260"> |
+
+The visual design takes its palette and typography from [incubyte.co](https://www.incubyte.co)
+(deep green `#014D43`, lime `#D3FE73`, mint `#EBFFF6`; Fraunces and Inclusive Sans, self-hosted),
+without its logo or name.
 
 ## Tech stack
 
-| Layer    | Technology                                                    |
-| -------- | ------------------------------------------------------------- |
-| Backend  | Node.js, TypeScript (strict), Express, PostgreSQL (`pg`), Zod |
-| Frontend | React, TypeScript, Vite, Tailwind CSS                         |
-| Testing  | Vitest, Supertest, React Testing Library                      |
-| CI       | GitHub Actions                                                |
+| Layer | Technology |
+|---|---|
+| Backend | Node.js 24, TypeScript (strict), Express 5, PostgreSQL (`pg`), Zod, JWT (HS256), scrypt |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router |
+| Testing | Vitest, Supertest, React Testing Library, user-event |
+| Quality | ESLint (typescript-eslint strict), Prettier, GitHub Actions CI |
+| Hosting | Render (one web service) + Neon (PostgreSQL) |
 
 ## Architecture
 
-_TODO: layer diagram and the reasoning behind it._
+The backend follows a layered (clean) architecture. Dependencies point inwards: the domain knows
+nothing about Express or SQL, and services depend only on interfaces.
+
+```
+ HTTP request
+     │
+ ┌───▼──────────────────────────────────────────────────────────┐
+ │ middleware   security headers · rate limit · JWT authenticate │
+ │              requireAdmin · central error handler             │
+ ├──────────────────────────────────────────────────────────────┤
+ │ controllers  Zod-validate input → call a service → HTTP reply │
+ ├──────────────────────────────────────────────────────────────┤
+ │ services     all business rules (EventService, BookingService,│
+ │              AuthService); depend only on interfaces          │
+ ├──────────────────────────────────────────────────────────────┤
+ │ domain       entities & value objects with invariants,        │
+ │              DomainError hierarchy, repository/port interfaces│
+ └──────────────────────────────────────────────────────────────┘
+          ▲ implemented by
+ ┌────────┴─────────────────────────────────────────────────────┐
+ │ repositories PostgreSQL implementations (parameterised SQL)   │
+ │ db           pool, migrations, PgUnitOfWork (transactions)    │
+ │ infrastructure  scrypt hasher, JWT token service, logger      │
+ └──────────────────────────────────────────────────────────────┘
+```
+
+- **Composition root**: [`container.ts`](backend/src/container.ts) is the one place that creates
+  real infrastructure; tests build the same app with in-memory fakes.
+- **Errors**: services throw typed `DomainError`s (`ValidationError`, `NotFoundError`,
+  `ConflictError`, `BusinessRuleError`, ...); only the error middleware maps them to HTTP status
+  codes. Every error response has the shape `{ "error": { "code", "message", "details?" } }`.
+- **Frontend**: pages → components → hooks (`useQuery`, `useEvents`, `useMyBookings`) → typed API
+  clients behind an `ApiProvider`, so tests swap in fakes. One session store is shared by the
+  auth context and the HTTP client, so a 401 anywhere signs out everywhere.
+
+More detail: [docs/design.md](docs/design.md).
+
+```
+backend/src   domain/ services/ repositories/ controllers/ routes/ middleware/ db/ config/ cli/
+backend/tests unit/ integration/ contract/ support/
+frontend/src  api/ auth/ hooks/ lib/ components/ pages/ routes/ test/
+```
+
+## Business rules and where they are enforced
+
+| Rule | Enforced by |
+|---|---|
+| Event code is unique (case-insensitive) | Service check + database `UNIQUE`, mapped to `409 EVENT_CODE_TAKEN` |
+| Tickets are a whole number from 1 to the seats available | Booking entity + Zod; `422 INSUFFICIENT_SEATS {requested, available}` |
+| No overselling, even with simultaneous requests | One atomic `UPDATE … SET seats_available = seats_available - $n WHERE seats_available >= $n AND starts_at > now` inside a transaction |
+| Seats unchanged when a booking fails | Seat update and booking insert share one transaction (`PgUnitOfWork`); any failure rolls back both |
+| Events that have started cannot be booked or cancelled | Same atomic condition + service check: `422 EVENT_ALREADY_STARTED` |
+| Price is fixed at booking time | Booking stores `unit_price_cents`; total = tickets × unit price (a database `CHECK` too) |
+| Only the owner can cancel; never twice | Owner check (others get `404`); compare-and-set `UPDATE … WHERE status = 'confirmed'` |
+| Cancelling returns the seats exactly once | Cancel and seat release in one transaction; proven with 10 simultaneous cancels |
+| Events with bookings cannot be deleted | `ON DELETE RESTRICT` foreign key, mapped to `409 EVENT_HAS_BOOKINGS` |
+| Admin-only actions | `requireAdmin` middleware (`403 ADMIN_ONLY`); admins are created only from the command line |
+
+## Security
+
+- Passwords hashed with scrypt (random salt, constant-time comparison); never logged or returned.
+- JWTs signed with HS256, algorithm pinned, 1-hour expiry; claims checked after the signature.
+- Sign-in failures give one message for every cause, and an unknown email still costs a hash
+  check, so neither the message nor the timing reveals who has an account.
+- Rate limit on sign-in and register (20 per 15 minutes per visitor), `429` with `Retry-After`.
+- Strict Content-Security-Policy, HSTS, `nosniff`, `no-referrer`, no framing; bodies over 10 kB
+  refused.
+- Every SQL query is parameterised; inputs validated with Zod (unknown fields rejected, so
+  nobody can set their own role, owner or price).
+- Database TLS with certificate verification in production; secrets only in environment
+  variables, validated at startup.
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js 22 or newer
-- PostgreSQL 17 (or Docker, using the included `docker-compose.yml`)
+- Node.js 22 or newer (24 recommended)
+- PostgreSQL 17, or Docker to run the included `docker-compose.yml`
 
 ### 1. Start PostgreSQL
 
@@ -34,14 +175,24 @@ _TODO: layer diagram and the reasoning behind it._
 docker compose up -d
 ```
 
+This starts PostgreSQL on port 5432 with the databases `event_booking` and `event_booking_test`.
+
 ### 2. Backend
 
 ```bash
 cd backend
-cp .env.example .env
+cp .env.example .env        # PowerShell: Copy-Item .env.example .env
 npm install
-npm run dev
+npm run dev                 # http://localhost:4000, applies migrations on start
 ```
+
+Create an admin (sign-up only creates ordinary users):
+
+```bash
+ADMIN_NAME="Site Admin" ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD="a long password" npm run create-admin
+```
+
+PowerShell: `$env:ADMIN_NAME="Site Admin"; $env:ADMIN_EMAIL="admin@example.com"; $env:ADMIN_PASSWORD="a long password"; npm run create-admin`
 
 ### 3. Frontend
 
@@ -49,32 +200,144 @@ npm run dev
 cd frontend
 cp .env.example .env
 npm install
-npm run dev
+npm run dev                 # http://localhost:5173, proxies /api to the backend
 ```
 
-## Running tests
+Open <http://localhost:5173>, register a user, or sign in as the admin.
+
+## Running the tests
 
 ```bash
-cd backend && npm test
-cd frontend && npm test
+cd backend
+npm test                    # unit tests; database tests are skipped without a test database
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5432/event_booking_test npm test
+npm run test:coverage
+
+cd frontend
+npm test
+npm run test:coverage
 ```
+
+Database tests need `TEST_DATABASE_URL`; without it they are reported as skipped, never silently
+passed. CI always provides it.
+
+Also available in both projects: `npm run lint`, `npm run typecheck`, `npm run format:check`,
+`npm run build`.
 
 ## API reference
 
-_TODO_
+Base path `/api`. Send `Authorization: Bearer <token>` for every route marked with a role.
+
+| Method | Path | Access | Body | Success |
+|---|---|---|---|---|
+| GET | `/health` | public | | `200 {status}` |
+| POST | `/auth/register` | public | `{name, email, password}` | `201 {user, token}` |
+| POST | `/auth/login` | public | `{email, password}` | `200 {user, token}` |
+| GET | `/events` | user | | `200 {events}` (upcoming, soonest first) |
+| GET | `/events/search` | user | query: `name, venue, category, startsFrom, startsTo, minPriceCents, maxPriceCents` | `200 {events}` |
+| POST | `/events` | admin | `{code, name, venue, category, startsAt, priceCents, seatsAvailable}` | `201 {event}` |
+| PUT | `/events/:id` | admin | `{code, name, venue, category, startsAt, priceCents}` | `200 {event}` |
+| DELETE | `/events/:id` | admin | | `204` |
+| POST | `/events/:id/add-seats` | admin | `{seats}` | `200 {event}` |
+| POST | `/events/:id/book` | user | `{tickets}` | `201 {booking}` |
+| GET | `/bookings/me` | user | | `200 {bookings}` (with event and `canCancel`) |
+| POST | `/bookings/:id/cancel` | owner | | `200 {booking}` |
+
+Money is in whole cents (paise), times are ISO 8601. Errors: `400` validation, `401` sign-in,
+`403` admin only, `404` not found, `409` conflict, `413` too large, `422` business rule,
+`429` rate limited.
+
+## How it was built
+
+- **Strict TDD in vertical slices**: every behaviour started as a failing test, committed as RED
+  (`test(...)`), then made to pass in a GREEN commit (`feat(...)`), refactoring under green tests.
+  Over 120 commits, with matching pairs of `test` and `feat` commits throughout. `git log --oneline` reads as the story of the
+  build.
+- **Contract tests** keep the in-memory fakes honest: the same test suite runs against the fake
+  and the PostgreSQL repository.
+- **CI** (GitHub Actions) runs format, lint, typecheck, tests with coverage and build for both
+  apps on every push, with PostgreSQL 17 as a service. Render deploys only commits whose CI
+  passed.
+- Conventional commit messages, each with a `Co-authored-by` trailer for the AI pair
+  programmer.
 
 ## Assumptions and design decisions
 
-_TODO_
+- **Currency**: prices are in Indian rupees, stored as whole paise to avoid floating-point
+  errors.
+- **"Upcoming"** means starting strictly after now. Started events leave the listing and can no
+  longer be booked or cancelled.
+- **Events must start in the future** when created or edited.
+- **Seats change only through bookings, cancellations and "add seats"**: editing an event never
+  touches its seat count, and seats cannot be reduced.
+- **Admins are created from the command line** (`npm run create-admin`); registration always
+  creates ordinary users.
+- **Someone else's booking answers `404`, not `403`**, so booking ids cannot be probed (OWASP
+  API1).
+- **Events with any booking, even cancelled, cannot be deleted**, to keep payment history.
+- **No payment step**: a booking is confirmed immediately.
+- **Search** matches name and venue partially and case-insensitively; ranges include both ends;
+  only upcoming events are searched.
+- **Sessions** use a JWT in `localStorage` with a 1-hour expiry and no refresh token, a
+  deliberate trade-off for this scope. The app never renders untrusted HTML, and a strict CSP
+  limits what any injected script could do.
 
-## Screenshots
+## Deployment
 
-_TODO_
+One Render web service serves the API and the built React app from the same origin, so no
+CORS is needed; the database is Neon PostgreSQL. Configuration is in [`render.yaml`](render.yaml);
+step-by-step instructions in [docs/deployment.md](docs/deployment.md).
 
 ## Test report
 
-_TODO_
+| Suite | Tests | Line coverage |
+|---|---:|---:|
+| Backend (with PostgreSQL) | 512 passed | 95.84% |
+| Frontend | 168 passed | 98.76% |
+
+Full report, per-file coverage and notes: [docs/test-report](docs/test-report/README.md).
 
 ## My AI Usage
 
-_TODO_
+> _Draft prepared with the AI from the session record. Review and rewrite it in your own words
+> before submitting: this section should describe your experience._
+
+**Tools.** I used Claude Code (Anthropic's Claude, in the Claude desktop app) as a
+pair-programming partner throughout: design, tests, implementation, debugging, browser checks,
+documentation and deployment preparation. The full, unedited conversation is in
+[`prompts/`](prompts/).
+
+**How I used it.**
+- I set the rules of engagement up front: Extreme Programming, strict TDD (no production code
+  without a failing test), SOLID, small vertical slices, the tech stack, the layered folder
+  structure, atomic seat updates, and conventional commits with a co-author trailer.
+- I asked for the design before any code (folder structure, schema, error architecture), then
+  approved each slice in turn: errors and middleware, the event module, configuration, auth,
+  bookings, then the frontend milestones.
+- The AI wrote each failing test, committed it, wrote the code to pass it, ran lint, typecheck,
+  tests and build before every commit, and pushed. I reviewed the results and steered: the order
+  of work, the visual theme (based on Incubyte's site), keeping the repository private until
+  submission, and choosing Render + Neon after it compared hosting options.
+- I created the Neon and Render accounts, deployed the app and created the production admin
+  myself.
+
+**Where it helped most.**
+- Catching real bugs through tests: an error lookup that `Object.prototype` names (`toString`)
+  could crash; PostgreSQL 19 reporting `ON DELETE RESTRICT` with a different error code than 17;
+  a booking confirmation that disappeared when the booking took the last seats.
+- Concurrency: designing the conditional updates and the tests that fire 20 simultaneous
+  bookings at 5 seats.
+- Browser checks against the real backend, which found UX problems the unit tests could not
+  (an off-screen confirmation, uneven cards, a field too narrow for its error).
+
+**What I had to watch.**
+- Honesty about the process: when I said "committed" before Git was even initialised, the AI
+  pointed that out and rebuilt the history in the right order instead of pretending.
+- Local limits: without PostgreSQL installed, it used PGlite for local database tests, and
+  flagged that PGlite cannot show real races, so the concurrency tests are meaningful only in CI.
+- A command once committed despite a lint error; it was fixed in the next commit, and commits
+  were gated on every check from then on.
+
+**Reflection.** AI made the strict red-green rhythm much faster to sustain, and it was most
+valuable when I kept it to small, verifiable steps: every claim was backed by a test run, a CI
+run or a browser check. Reviewing each slice before moving on mattered more than writing speed.
