@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { ApiProvider } from './api/ApiProvider';
 import { createAuthApi } from './api/auth-api';
+import { createBookingsApi } from './api/bookings-api';
 import { createEventsApi } from './api/events-api';
 import { createHttpClient } from './api/http-client';
 import { AuthProvider } from './auth/AuthProvider';
@@ -20,7 +21,7 @@ const http = createHttpClient({
   onUnauthorized: () => sessionStore.clear(),
 });
 const authApi = createAuthApi(http);
-const apis = { eventsApi: createEventsApi(http) };
+const apis = { eventsApi: createEventsApi(http), bookingsApi: createBookingsApi(http) };
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
