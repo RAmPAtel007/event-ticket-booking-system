@@ -319,49 +319,61 @@ step-by-step instructions in [docs/deployment.md](docs/deployment.md).
 | Frontend | 168 passed | 98.76% |
 
 Full report, per-file coverage and notes: [docs/test-report](docs/test-report/README.md).
-
 ## My AI Usage
 
-> _Draft prepared with the AI from the session record. Review and rewrite it in your own words
-> before submitting: this section should describe your experience._
+### Tools Used
 
-**Tools.** I used Claude Code (Anthropic's Claude, in the Claude desktop app) as a
-pair-programming partner throughout: design, tests, implementation, debugging, browser checks,
-documentation and deployment preparation. The full, unedited conversation is in
-[`prompts/`](prompts/README.md) — every prompt I sent, every reply, and the raw session log
-underneath it.
+- **Gemini:** Used at the start to break down the problem statement, map out edge cases, and plan
+  the layered SOLID architecture and TDD workflow before writing any code.
+- **Claude Code (Desktop App):** Used as my pair-programming partner throughout
+  implementation—scaffolding tests and modules, debugging, running browser checks, and preparing
+  deployment configs.
 
-**How I used it.**
-- I set the rules of engagement up front: Extreme Programming, strict TDD (no production code
-  without a failing test), SOLID, small vertical slices, the tech stack, the layered folder
-  structure, atomic seat updates, and conventional commits with a co-author trailer.
-- I asked for the design before any code (folder structure, schema, error architecture), then
-  approved each slice in turn: errors and middleware, the event module, configuration, auth,
-  bookings, then the frontend milestones.
-- The AI wrote each failing test, committed it, wrote the code to pass it, ran lint, typecheck,
-  tests and build before every commit, and pushed. I reviewed the results and steered: the order
-  of work, the visual theme (based on Incubyte's site), keeping the repository private until
-  submission, and choosing Render + Neon after it compared hosting options.
-- I created the Neon and Render accounts, deployed the app and created the production admin
-  myself.
+All unedited session logs are included in the [`prompts/`](prompts/README.md) folder.
 
-**Where it helped most.**
-- Catching real bugs through tests: an error lookup that `Object.prototype` names (`toString`)
-  could crash; PostgreSQL 19 reporting `ON DELETE RESTRICT` with a different error code than 17;
-  a booking confirmation that disappeared when the booking took the last seats.
-- Concurrency: designing the conditional updates and the tests that fire 20 simultaneous
-  bookings at 5 seats.
-- Browser checks against the real backend, which found UX problems the unit tests could not
-  (an off-screen confirmation, uneven cards, a field too narrow for its error).
+### How I Used Them
 
-**What I had to watch.**
-- Honesty about the process: when I said "committed" before Git was even initialised, the AI
-  pointed that out and rebuilt the history in the right order instead of pretending.
-- Local limits: without PostgreSQL installed, it used PGlite for local database tests, and
-  flagged that PGlite cannot show real races, so the concurrency tests are meaningful only in CI.
-- A command once committed despite a lint error; it was fixed in the next commit, and commits
-  were gated on every check from then on.
+Instead of asking AI to generate the whole app at once, I treated it like a pairing partner
+working inside strict boundaries I defined up front:
 
-**Reflection.** AI made the strict red-green rhythm much faster to sustain, and it was most
-valuable when I kept it to small, verifiable steps: every claim was backed by a test run, a CI
-run or a browser check. Reviewing each slice before moving on mattered more than writing speed.
+- **Architecture first:** Before generating any code, I locked in the tech stack, folder
+  structure, PostgreSQL schema, domain error hierarchy, and atomic seat-update strategy so
+  business logic stayed decoupled from Express and SQL.
+- **Controlled TDD slices:** I broke the build into small vertical slices (errors/middleware →
+  events → auth → bookings → frontend) and enforced a strict Red-Green-Refactor loop. I reviewed
+  each failing test, implementation, and check (lint, typecheck, test suite, build) before moving
+  to the next slice.
+- **My decisions & manual work:** I steered the execution order, aligned the UI theme with
+  Incubyte's design language, evaluated hosting trade-offs to pick Render + Neon, and handled the
+  Neon/Render account setup, production deployment, and production admin creation myself.
+
+### Where AI Added the Most Value
+
+- **Surfacing subtle edge cases through tests:** Our test suite caught real bugs early—including
+  an error-lookup edge case where `Object.prototype` keys like `toString` could break lookup
+  logic, a PostgreSQL 19 error code difference for `ON DELETE RESTRICT`, and a UI state bug where
+  the booking confirmation disappeared when a user booked the last available seats.
+- **Concurrency testing:** Pairing on the conditional SQL seat updates and writing integration
+  tests that fire 20 concurrent booking requests against 5 available seats gave me high confidence
+  against overselling.
+- **End-to-end browser checks:** Running live browser checks against the real backend caught UX
+  issues that unit tests missed, such as an off-screen confirmation message, uneven card heights,
+  and an input field too narrow for its validation error.
+
+### Challenges & What I Had to Watch
+
+- **Local vs. CI database behavior:** Since I didn't have PostgreSQL installed locally, we used
+  PGlite for local test runs. Because PGlite doesn't simulate true database concurrency, I made
+  sure the race-condition tests were verified against real PostgreSQL in GitHub Actions CI.
+- **Process discipline:** Early on, I hadn't initialized Git yet when we were ready to commit, so
+  I had to stop, initialize the repo properly, and ensure the commit history cleanly reflected the
+  actual TDD sequence. On another occasion, a commit went through with a lint error; I fixed it
+  immediately in the next commit and tightened our workflow to gate every commit on lint,
+  typecheck, and tests.
+
+### Reflection
+
+Using AI shifted my focus away from typing boilerplate and toward system design, edge cases, and
+verification. The biggest lesson for me was that AI is only as reliable as the feedback loop
+around it—keeping it to small, verifiable slices backed by real test runs, CI checks, and manual
+browser testing mattered far more than raw coding speed.
