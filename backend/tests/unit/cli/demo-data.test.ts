@@ -51,14 +51,13 @@ describe('demoEvents', () => {
   });
 
   it('moves with the clock, so a seed run is never stale', () => {
-    const later = new Date(NOW.getTime() + 60 * 24 * 60 * 60 * 1000);
+    const shift = 60 * 24 * 60 * 60 * 1000;
+    const later = new Date(NOW.getTime() + shift);
 
-    const [first] = demoEvents(NOW);
-    const [firstLater] = demoEvents(later);
+    const startTimes = demoEvents(NOW).map((event) => event.startsAt.getTime());
+    const laterStartTimes = demoEvents(later).map((event) => event.startsAt.getTime());
 
-    expect(firstLater.startsAt.getTime() - first.startsAt.getTime()).toEqual(
-      later.getTime() - NOW.getTime(),
-    );
+    expect(laterStartTimes).toEqual(startTimes.map((time) => time + shift));
   });
 
   it('includes a sold-out event, so the disabled Book button can be seen', () => {
