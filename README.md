@@ -323,15 +323,15 @@ Full report, per-file coverage and notes: [docs/test-report](docs/test-report/RE
 
 ### Tools Used
 
-- **Gemini:** Used at the start to break down the problem statement, map out edge cases, and plan
-  the layered SOLID architecture and TDD workflow before writing any code.
-- **Claude Code (Desktop App):** Used as my pair-programming partner throughout
+- **Claude Code (Desktop App):** My only AI tool, used from start to finish. First to break down
+  the problem statement, map out edge cases, and plan the layered SOLID architecture and TDD
+  workflow before writing any code; then as my pair-programming partner throughout
   implementation—scaffolding tests and modules, debugging, running browser checks, and preparing
   deployment configs.
 
 All unedited session logs are included in the [`prompts/`](prompts/README.md) folder.
 
-### How I Used Them
+### How I Used It
 
 Instead of asking AI to generate the whole app at once, I treated it like a pairing partner
 working inside strict boundaries I defined up front:
