@@ -12,6 +12,8 @@
     "start": "node dist/server.js",
     "create-admin": "tsx src/cli/create-admin.ts",
     "create-admin:prod": "node dist/cli/create-admin.js",
+    "seed-demo": "tsx src/cli/seed-demo.ts",
+    "seed-demo:prod": "node dist/cli/seed-demo.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",

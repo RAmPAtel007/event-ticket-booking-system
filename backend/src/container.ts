@@ -20,6 +20,8 @@ export interface Container {
   pool: Pool;
   /** Exposed for command-line tasks such as creating the first admin. */
   authService: AuthService;
+  /** Exposed for command-line tasks such as seeding a demo deployment. */
+  eventService: EventService;
 }
 
 const systemClock = { now: () => new Date() };
@@ -54,5 +56,5 @@ export function createContainer(config: AppConfig, logger: Logger): Container {
     frontendDir: config.frontendDir,
     trustProxy: config.trustProxy,
   });
-  return { app, pool, authService };
+  return { app, pool, authService, eventService };
 }
