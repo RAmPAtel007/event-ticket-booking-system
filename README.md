@@ -33,6 +33,7 @@ never be oversold.
 - [Deployment](#deployment)
 - [Test report](#test-report)
 - [My AI Usage](#my-ai-usage)
+- [Prompts — the full AI chat history](prompts/README.md)
 
 ## Features
 
@@ -305,7 +306,8 @@ Full report, per-file coverage and notes: [docs/test-report](docs/test-report/RE
 **Tools.** I used Claude Code (Anthropic's Claude, in the Claude desktop app) as a
 pair-programming partner throughout: design, tests, implementation, debugging, browser checks,
 documentation and deployment preparation. The full, unedited conversation is in
-[`prompts/`](prompts/).
+[`prompts/`](prompts/README.md) — every prompt I sent, every reply, and the raw session log
+underneath it.
 
 **How I used it.**
 - I set the rules of engagement up front: Extreme Programming, strict TDD (no production code
