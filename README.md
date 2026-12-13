@@ -11,6 +11,19 @@ book seats and manage their bookings; admins create, edit and delete events and 
 > Hosted on free plans. If nobody has visited for about 15 minutes, the first request takes
 > 30-60 seconds while the server wakes up; after that it is fast.
 
+**Sign in to the demo with either account — no registration needed:**
+
+| Role | Email | Password | What you can see |
+|---|---|---|---|
+| Admin | `admin@demo.example` | `demo-admin-pass` | Everything below, plus **Manage events**: create, edit, delete, add seats |
+| Visitor | `user@demo.example` | `demo-user-pass` | Browse and search events, book tickets, My Bookings, cancel |
+
+Sign-up only ever creates ordinary visitors — there is no way to make yourself an admin through
+the API, which is why the admin account is seeded ([`backend/src/cli/seed-demo.ts`](backend/src/cli/seed-demo.ts)).
+These two passwords are published on purpose: they belong to a throwaway demo database and are
+used nowhere else. The demo catalogue deliberately includes a **sold-out** event and one with
+**six seats left**, so the disabled Book button and the low-seat warning are both visible.
+
 **At a glance:** 680 automated tests (512 backend, 168 frontend), 95-99% line coverage, over
 120 commits following red-green-refactor, CI on every push, and concurrency tests proving seats can
 never be oversold.
@@ -194,6 +207,15 @@ ADMIN_NAME="Site Admin" ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD="a long pas
 ```
 
 PowerShell: `$env:ADMIN_NAME="Site Admin"; $env:ADMIN_EMAIL="admin@example.com"; $env:ADMIN_PASSWORD="a long password"; npm run create-admin`
+
+Or fill the database with the same demo data as the live site — both accounts above and eight
+upcoming events — in one step:
+
+```bash
+npm run seed-demo
+```
+
+It is safe to run twice: anything already there is left alone, so bookings survive a re-run.
 
 ### 3. Frontend
 

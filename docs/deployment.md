@@ -70,6 +70,22 @@ Remove-Item Env:ADMIN_PASSWORD, Env:DATABASE_URL, Env:JWT_SECRET
 The command only creates the account; the `JWT_SECRET` it is given is never used to sign
 anything.
 
+### Or: seed the whole demo
+
+If the deployment is a demo others will be shown, seed it instead. This creates the demo admin
+and visitor whose credentials are published in the README, plus eight upcoming events:
+
+```powershell
+cd backend
+$env:DATABASE_URL="<the Neon connection string>"; $env:DB_SSL="true"; $env:JWT_SECRET="any-32-plus-character-value-for-this-command"
+npm run seed-demo
+Remove-Item Env:DATABASE_URL, Env:JWT_SECRET
+```
+
+Running it again changes nothing that is already there, so visitors' bookings survive a re-run.
+Re-seeding months later still produces upcoming events: start times are offsets from the moment
+the command runs.
+
 ## 4. Check it
 
 - `https://<your-service>.onrender.com/api/health` answers `{"status":"ok"}`.
